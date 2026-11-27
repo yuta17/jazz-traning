@@ -3,7 +3,12 @@ const player = document.querySelector('#player');
 const jump = document.querySelector('#jump');
 const repeat = document.querySelector('#repeat');
 const error = document.querySelector('#error');
+const books = {
+  minor: { directory: 'minor', name: 'Minor', count: 26, firstPage: 27, lines: [9, 9, 8], scale: 'ド・ミ♭・ファ・ファ♯・ソ・シ♭' },
+  major: { directory: 'phrases', name: 'Major', count: 32, firstPage: 23, lines: [10, 10, 8, 4], scale: 'ド・レ・ミ♭・ミ・ソ・ラ' },
+};
 let active = null;
+let book = books.minor;
 
 function updateButton() {
   if (!active) return;
@@ -25,7 +30,7 @@ async function toggle(button) {
     player.pause();
     updateButton();
     active = button;
-    player.src = './phrases/' + button.dataset.number + '.mp3';
+    player.src = './' + book.directory + '/' + button.dataset.number + '.mp3';
   }
   if (player.ended) player.currentTime = 0;
   try {
@@ -38,24 +43,50 @@ async function toggle(button) {
   updateButton();
 }
 
-for (let i = 1; i <= 32; i++) {
-  const number = String(i).padStart(2, '0');
-  const source = i <= 10 ? [23, i] : i <= 20 ? [24, i - 10] : i <= 28 ? [25, i - 20] : [26, i - 28];
-  const section = document.createElement('section');
-  section.className = 'phrase';
-  section.id = 'phrase-' + number;
-  section.innerHTML = `
-    <div class="phrase-bar">
-      <h2>フレーズ ${number}</h2>
-      <span class="phrase-source">p.${source[0]} · ${source[1]}段目</span>
-      <button type="button" class="phrase-play" data-number="${number}" aria-label="フレーズ ${number} を再生" aria-pressed="false">▶ 再生</button>
-    </div>
-    <img src="./phrases/${number}.png" alt="フレーズ ${number} の五線譜（キーC）" width="1560" height="217">`;
-  const button = section.querySelector('button');
-  button.addEventListener('click', () => toggle(button));
-  scores.append(section);
-  jump.add(new Option(number, section.id));
+function renderBook(mode) {
+  player.pause();
+  active = null;
+  player.removeAttribute('src');
+  player.load();
+  book = books[mode];
+  error.hidden = true;
+  scores.replaceChildren();
+  jump.replaceChildren();
+  document.querySelectorAll('[data-mode]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  });
+  document.querySelector('#summary').textContent = `全${book.count}フレーズ · Swing · ♩ = 96`;
+  document.querySelector('.scale').textContent = book.scale;
+  document.querySelector('#book-pdf').href = `./${book.directory}/C-${book.name}-Blues-${book.count}-Phrases.pdf`;
+  document.querySelector('footer').textContent = `Dan Greenblatt『The Blues Scales』pp. ${book.firstPage}–${book.firstPage + book.lines.length - 1} より、Cに移調。`;
+  let i = 0;
+  book.lines.forEach((count, pageIndex) => {
+    for (let line = 1; line <= count; line++) {
+      i++;
+      const number = String(i).padStart(2, '0');
+      const section = document.createElement('section');
+      section.className = 'phrase';
+      section.id = 'phrase-' + number;
+      section.innerHTML = `
+        <div class="phrase-bar">
+          <h2>フレーズ ${number}</h2>
+          <span class="phrase-source">p.${book.firstPage + pageIndex} · ${line}段目</span>
+          <button type="button" class="phrase-play" data-number="${number}" aria-label="フレーズ ${number} を再生" aria-pressed="false">▶ 再生</button>
+        </div>
+        <img src="./${book.directory}/${number}.png" alt="フレーズ ${number} の五線譜（キーC）" width="1560" height="217">`;
+      const button = section.querySelector('button');
+      button.addEventListener('click', () => toggle(button));
+      scores.append(section);
+      jump.add(new Option(number, section.id));
+    }
+  });
 }
+document.querySelectorAll('[data-mode]').forEach(button => {
+  button.addEventListener('click', () => {
+    if (book !== books[button.dataset.mode]) renderBook(button.dataset.mode);
+  });
+});
+renderBook('minor');
 jump.addEventListener('change', () => {
   const section = document.getElementById(jump.value);
   section.scrollIntoView();

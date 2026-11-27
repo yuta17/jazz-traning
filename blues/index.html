@@ -3,29 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cメジャーブルース・フレーズ集 | ジャズトレーニング</title>
+  <title>Cブルース・フレーズ集 | ジャズトレーニング</title>
   <link rel="stylesheet" href="../styles.css">
-  <link rel="stylesheet" href="./phrases.css">
-  <script defer src="./phrases.js"></script>
+  <link rel="stylesheet" href="./phrases.css?v=minor-1">
+  <script defer src="./phrases.js?v=minor-1"></script>
 </head>
 <body>
   <main class="phrase-book">
-    <nav aria-label="ページ"><a href="../">ホーム</a><a href="./call-response.html">Call &amp; Response 練習</a></nav>
+    <nav aria-label="ページ"><a href="../">ホーム</a></nav>
     <header>
-      <h1>Cメジャーブルース・フレーズ集</h1>
-      <p>全32フレーズ · Swing · ♩ = 96</p>
-      <p class="scale">ド・レ・ミ♭・ミ・ソ・ラ</p>
+      <h1>Cブルース・フレーズ集</h1>
+      <div class="mode-picker" role="group" aria-label="スケールを選ぶ">
+        <button type="button" data-mode="minor" aria-pressed="true">Minor</button>
+        <button type="button" data-mode="major" aria-pressed="false">Major</button>
+      </div>
+      <p id="summary">全26フレーズ · Swing · ♩ = 96</p>
+      <p class="scale">ド・ミ♭・ファ・ファ♯・ソ・シ♭</p>
     </header>
     <div class="book-tools">
       <label>フレーズへ移動 <select id="jump" aria-label="フレーズへ移動"></select></label>
-      <a href="./phrases/C-Major-Blues-32-Phrases.pdf">PDFを開く</a>
+      <a id="book-pdf" href="./minor/C-Minor-Blues-26-Phrases.pdf">PDFを開く</a>
       <label><input type="checkbox" id="repeat"> 繰り返す</label>
     </div>
     <p id="error" role="status" hidden></p>
     <div id="scores"></div>
     <audio id="player" preload="none"></audio>
     <noscript>譜面の表示と再生にはJavaScriptを有効にしてください。</noscript>
-    <footer>Dan Greenblatt『The Blues Scales』pp. 23–26 より、Cに移調。</footer>
+    <footer>Dan Greenblatt『The Blues Scales』pp. 27–29 より、Cに移調。</footer>
   </main>
 </body>
 </html>

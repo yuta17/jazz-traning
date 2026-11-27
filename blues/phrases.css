@@ -32,3 +32,7 @@
 .phrase img { display: block; width: 100%; height: auto; }
 .phrase-book footer { margin-top: 24px; font-size: .85rem; }
 #error { color: #962f24; }
+
+.mode-picker { display: inline-flex; gap: 3px; padding: 3px; margin: 16px 0 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-soft); }
+.mode-picker button { min-width: 88px; min-height: 44px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); cursor: pointer; font: inherit; }
+.mode-picker button[aria-pressed="true"] { background: var(--primary); color: white; font-weight: 700; }
