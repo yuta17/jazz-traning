@@ -1,79 +1,31 @@
 <!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Blues | ジャズトレーニング</title>
-  <link rel="stylesheet" href="../styles.css" />
-  <link rel="stylesheet" href="./style.css?v=20261120-ear-first" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cメジャーブルース・フレーズ集 | ジャズトレーニング</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="./phrases.css">
+  <script defer src="./phrases.js"></script>
 </head>
 <body>
-<main class="app-shell blues-shell">
-  <header class="hero">
-    <nav class="hero-links" aria-label="ページ"><a href="../">ホーム</a></nav>
-    <h1>Blues</h1><p>同じCallに、自分の音で答える</p>
-  </header>
-  <section class="practice blues-practice" aria-label="Call & response 練習">
-    <div class="blues-controls">
-      <label>長さ <select id="blues-length"><option value="one">1小節</option><option value="two">2小節</option></select></label>
-      <label>キー <select id="blues-key"><option value="C">C</option><option value="F">F</option></select></label>
-      <label>テンポ <input id="blues-tempo" type="number" min="40" max="240" value="120" step="5" /> BPM</label>
+  <main class="phrase-book">
+    <nav aria-label="ページ"><a href="../">ホーム</a><a href="./call-response.html">Call &amp; Response 練習</a></nav>
+    <header>
+      <h1>Cメジャーブルース・フレーズ集</h1>
+      <p>全32フレーズ · Swing · ♩ = 96</p>
+      <p class="scale">ド・レ・ミ♭・ミ・ソ・ラ</p>
+    </header>
+    <div class="book-tools">
+      <label>フレーズへ移動 <select id="jump" aria-label="フレーズへ移動"></select></label>
+      <a href="./phrases/C-Major-Blues-32-Phrases.pdf">PDFを開く</a>
+      <label><input type="checkbox" id="repeat"> 繰り返す</label>
     </div>
-    <p id="blues-scale" class="blues-scale"></p>
-    <p id="blues-length-label"></p>
-    <nav class="blues-steps" aria-label="練習の順番">
-      <button id="blues-step-listen" type="button" data-step="listen">1. 聴く</button>
-      <button id="blues-step-sing" type="button" data-step="sing">2. 歌う</button>
-      <button id="blues-step-play" type="button" data-step="play">3. 弾く</button>
-      <button id="blues-step-example" type="button" data-step="example">4. お手本</button>
-    </nav>
-    <section id="blues-listen-panel" class="blues-stage" aria-labelledby="listen-title">
-      <h2 id="listen-title">Callを聴く</h2>
-      <p>まずは音だけで、短いリフを覚えます。</p>
-      <button class="button primary" type="button" data-play="call">Callを聴く</button>
-    </section>
-    <section id="blues-sing-panel" class="blues-stage" aria-labelledby="sing-title" hidden>
-      <h2 id="sing-title">自分のResponseを歌う</h2>
-      <p>Callのあとに空く時間で、まずは2〜3音で答えてみましょう。</p>
-      <div class="blues-actions">
-        <button class="button primary" type="button" data-play="sing">Callに続けて歌う</button>
-        <button class="button" type="button" data-step="play">歌った答えを弾く</button>
-      </div>
-    </section>
-    <section id="blues-play-panel" class="blues-stage" aria-labelledby="play-title" hidden>
-      <h2 id="play-title">歌った音を鍵盤で探す</h2>
-      <p>同じCallのあとに、さっき歌ったResponseを弾いてみましょう。</p>
-      <div class="blues-actions">
-        <button class="button primary" type="button" data-play="play">Callに続けて弾く</button>
-        <button class="button" type="button" data-step="example">必要ならお手本を確認</button>
-      </div>
-    </section>
-    <section id="blues-example-panel" class="blues-stage" aria-labelledby="example-title" hidden>
-      <h2 id="example-title">同じCallへの5つの返し方</h2>
-      <fieldset class="blues-examples"><legend>聴き比べるお手本</legend><div id="blues-choices"></div></fieldset>
-      <p id="blues-hint" class="blues-tip"></p>
-      <div class="blues-actions">
-        <button class="button primary" type="button" data-play="response">Responseだけ聴く</button>
-        <button class="button" type="button" data-play="compare">Callと続けて聴く</button>
-        <button id="blues-score-toggle" class="button" type="button" aria-expanded="false" aria-controls="blues-scores">譜面を見る</button>
-      </div>
-      <div id="blues-scores" hidden>
-        <div class="blues-score-wrap"><div id="blues-call" class="blues-score" aria-label="Callの五線譜"></div></div>
-        <div class="blues-score-wrap"><div id="blues-response" class="blues-score" aria-label="選んだResponseの五線譜"></div></div>
-      </div>
-      <button class="button" type="button" data-step="sing">お手本を閉じて、自分で答える</button>
-    </section>
-    <div class="blues-transport">
-      <label><input id="blues-loop" type="checkbox" /> 歌う・弾く練習を繰り返す</label>
-      <button id="blues-stop" class="button" type="button" disabled>停止</button>
-    </div>
-    <div class="blues-feedback"><p id="blues-status" role="status">Callを聴くところから始めましょう。</p><span id="blues-beat" aria-hidden="true"></span></div>
-    <p class="blues-meta">4/4 · Swing 8ths（2:1） · 再生前に1小節カウント</p>
-    <button id="blues-done" class="button success" type="button">練習した</button>
-  </section>
-</main>
-<script src="../assets/vendor/abcjs-basic-min.js"></script>
-<script src="../src/daily-progress.js?v=20261120-ear-first"></script>
-<script src="../src/blues.js?v=20261120-ear-first"></script>
+    <p id="error" role="status" hidden></p>
+    <div id="scores"></div>
+    <audio id="player" preload="none"></audio>
+    <noscript>譜面の表示と再生にはJavaScriptを有効にしてください。</noscript>
+    <footer>Dan Greenblatt『The Blues Scales』pp. 23–26 より、Cに移調。</footer>
+  </main>
 </body>
 </html>
