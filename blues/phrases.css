@@ -36,3 +36,10 @@
 .mode-picker { display: inline-flex; gap: 3px; padding: 3px; margin: 16px 0 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-soft); }
 .mode-picker button { min-width: 88px; min-height: 44px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); cursor: pointer; font: inherit; }
 .mode-picker button[aria-pressed="true"] { background: var(--primary); color: white; font-weight: 700; }
+
+.degree-row { display: block; width: 100%; height: auto; fill: #284f56; font-family: system-ui, sans-serif; }
+.hide-degrees .degree-row { display: none; }
+@media (max-width: 600px) {
+  .phrase { overflow-x: auto; }
+  .phrase img, .degree-row { min-width: 510px; }
+}

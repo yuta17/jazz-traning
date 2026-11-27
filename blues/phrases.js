@@ -7,6 +7,25 @@ const books = {
   minor: { directory: 'minor', name: 'Minor', count: 26, firstPage: 27, lines: [9, 9, 8], scale: 'ド・ミ♭・ファ・ファ♯・ソ・シ♭' },
   major: { directory: 'phrases', name: 'Major', count: 32, firstPage: 23, lines: [10, 10, 8, 4], scale: 'ド・レ・ミ♭・ミ・ソ・ラ' },
 };
+const degreeToggle = document.querySelector('#show-degrees');
+function degreeRow(notes) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const row = document.createElementNS(ns, 'svg');
+  row.setAttribute('class', 'degree-row');
+  row.setAttribute('viewBox', '0 0 520 17');
+  row.setAttribute('role','img');
+  row.setAttribute('aria-label','度数 ' + notes.map(note => note[1]).join(' '));
+  for (const [percent, degree, grace] of notes) {
+    const text = document.createElementNS(ns, 'text');
+    text.setAttribute('x', String(percent * 5.2));
+    text.setAttribute('y', grace ? '9' : '11');
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('font-size', grace ? '7' : '10');
+    text.textContent = degree;
+    row.append(text);
+  }
+  return row;
+}
 let active = null;
 let book = books.minor;
 
@@ -74,6 +93,7 @@ function renderBook(mode) {
           <button type="button" class="phrase-play" data-number="${number}" aria-label="フレーズ ${number} を再生" aria-pressed="false">▶ 再生</button>
         </div>
         <img src="./${book.directory}/${number}.png" alt="フレーズ ${number} の五線譜（キーC）" width="1560" height="217">`;
+      section.append(degreeRow(phraseDegrees[mode][i - 1]));
       const button = section.querySelector('button');
       button.addEventListener('click', () => toggle(button));
       scores.append(section);
@@ -86,6 +106,11 @@ document.querySelectorAll('[data-mode]').forEach(button => {
     if (book !== books[button.dataset.mode]) renderBook(button.dataset.mode);
   });
 });
+function showDegrees() {
+  scores.classList.toggle('hide-degrees', !degreeToggle.checked);
+}
+degreeToggle.addEventListener('change', showDegrees);
+showDegrees();
 renderBook('minor');
 jump.addEventListener('change', () => {
   const section = document.getElementById(jump.value);
