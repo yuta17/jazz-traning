@@ -76,7 +76,6 @@ function renderBook(mode) {
   });
   document.querySelector('#summary').textContent = `全${book.count}フレーズ · Swing · ♩ = 96 · メロディー2回`;
   document.querySelector('.scale').textContent = book.scale;
-  document.querySelector('#book-pdf').href = `./${book.directory}/C-${book.name}-Blues-${book.count}-Phrases.pdf`;
   document.querySelector('footer').textContent = `Dan Greenblatt『The Blues Scales』pp. ${book.firstPage}–${book.firstPage + book.lines.length - 1} より、Cに移調。`;
   let i = 0;
   book.lines.forEach((count, pageIndex) => {
