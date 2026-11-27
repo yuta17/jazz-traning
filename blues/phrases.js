@@ -30,7 +30,7 @@ async function toggle(button) {
     player.pause();
     updateButton();
     active = button;
-    player.src = './' + book.directory + '/' + button.dataset.number + '.mp3';
+    player.src = './' + book.directory + '/' + button.dataset.number + '.mp3?v=melody2';
   }
   if (player.ended) player.currentTime = 0;
   try {
@@ -55,7 +55,7 @@ function renderBook(mode) {
   document.querySelectorAll('[data-mode]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
   });
-  document.querySelector('#summary').textContent = `全${book.count}フレーズ · Swing · ♩ = 96`;
+  document.querySelector('#summary').textContent = `全${book.count}フレーズ · Swing · ♩ = 96 · メロディー2回`;
   document.querySelector('.scale').textContent = book.scale;
   document.querySelector('#book-pdf').href = `./${book.directory}/C-${book.name}-Blues-${book.count}-Phrases.pdf`;
   document.querySelector('footer').textContent = `Dan Greenblatt『The Blues Scales』pp. ${book.firstPage}–${book.firstPage + book.lines.length - 1} より、Cに移調。`;
