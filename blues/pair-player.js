@@ -50,7 +50,9 @@ function pairEvents(call, answer, changes) {
     const [bass, ...upper] = voicings[chord];
     for (let at = start; at < end; at += 2) {
       events.push([at, 1.5, bass, .16, 'sine']);
-      for (const note of upper) events.push([at, .8, note, .045, 'triangle']);
+      // The swung eighth after beats two and four lands two thirds into the beat.
+      const offbeat = at + 1 + 2 / 3;
+      for (const note of upper) events.push([offbeat, .3, note, .045, 'triangle']);
     }
   }
   for (let beat = 0; beat < 16; beat++)
