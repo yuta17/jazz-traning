@@ -335,47 +335,6 @@ input {
   opacity: 1;
 }
 
-.peterson-stage {
-  display: grid;
-  justify-items: center;
-  gap: 18px;
-  padding: 48px 28px;
-  border-bottom: 1px solid var(--line);
-  background: white;
-}
-
-.peterson-exercise {
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  width: min(100%, 520px);
-  text-align: center;
-}
-
-.peterson-exercise span {
-  color: var(--muted);
-  font-size: 0.92rem;
-  line-height: 1.2;
-  font-weight: 900;
-}
-
-.peterson-exercise strong {
-  color: #172033;
-  font-size: clamp(2.4rem, 11vw, 4.4rem);
-  line-height: 1.02;
-  font-weight: 900;
-}
-
-.peterson-done-button {
-  min-width: 132px;
-  min-height: 42px;
-  font-size: 0.96rem;
-}
-
-.peterson-done-button:disabled {
-  opacity: 1;
-}
-
 .practice-note {
   padding: 28px;
   background: var(--surface-soft);
@@ -1373,7 +1332,6 @@ td {
   .hanon-stage,
   .daily-key-stage,
   .focus-timer-stage,
-  .peterson-stage,
   .practice-note,
   .lick-source {
     padding-left: 20px;

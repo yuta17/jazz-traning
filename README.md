@@ -21,7 +21,6 @@
 - `two-five-one/` でII・Vのコードを見て2-5-1を練習（マイナーはDm・B♭m・Cm・Fm・Gmのみを均等に繰り返し、alt必須で「3から」「7から」をランダム表示）
 - `two-five-key/` でII–Vから解決先のキーを選ぶ制限時間3秒・1周12問のキー判定（メジャー / マイナーを選択可）
 - `hanon/` でハノン1-5から開くたびにひとつ表示し、番号に対応するYouTube参考動画を表示し、練習したボタンで完了
-- `oscar-peterson/` でJazz Exercise 1〜3の練習メモと日次完了ボタンを表示
 - `licks/1/` でii-V-Iリック1を譜例と度数で確認しながら12メジャーキーで練習
 - `chord-flash/` で開始前に基本コード / ルートレス9thを選び、制限時間2秒・1周24問で瞬間判定（9thでもdim7をラベルなしで出題、♭5には9thラベルを付けず「3から」「7から」のどちらかを表示）
 - `key-signature/` で♯/♭の数からメジャー / マイナーキーを答える1周12問の調号判定
@@ -51,7 +50,6 @@ node scripts/validate-chord-flash.js
 node scripts/validate-lick-1.js
 node scripts/validate-lick-2.js
 node scripts/validate-key-signature.js
-node scripts/validate-oscar-peterson.js
 node scripts/validate-all-the-things-you-are.js
 node scripts/validate-standard-sight-reading.js
 node scripts/validate-instagram-lick.js
