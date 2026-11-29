@@ -8,11 +8,19 @@
   <link rel="stylesheet" href="./phrases.css?v=degrees1">
   <script defer src="./degrees.js"></script>
   <script defer src="./phrases.js?v=score-only"></script>
-  <script defer src="./practice-pairs.js?v=inline-score"></script>
+  <script defer src="./pair-notes.js"></script>
+  <script defer src="./pair-player.js"></script>
+  <script defer src="./practice-pairs.js?v=four-bars"></script>
   <style>
     .practice-pair { margin: 1.5rem 0; padding: clamp(.6rem, 2vw, 1.2rem); border: 1px solid #a8aba9; border-radius: .7rem; }
     .practice-pair > p { margin-top: 0; }
-    .practice-pair > a { display: inline-block; padding: .5rem 0; }
+    .practice-pair .phrase-bar button { display: none; }
+    .pair-controls { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+    .pair-controls select { padding: .4rem; font: inherit; }
+    .pair-chords { display: flex; width: 100%; gap: 3px; }
+    .pair-chords span { text-align: center; padding: .35rem 0; background: #eee; border-radius: .25rem; }
+    .pair-chords .sounding { background: #352e99; color: white; font-weight: bold; }
+    .pair-controls output { min-height: 1.4em; }
     .book-tools [hidden] { display: none; }
   </style>
 </head>
@@ -34,7 +42,7 @@
       <label><input type="checkbox" id="show-pairs"> コール＆レスポンス</label>
       <label><input type="checkbox" id="repeat"> 繰り返す</label>
     </div>
-    <p id="pair-note" hidden>練習用の組み合わせ例です。上のコールを弾いてから、下のレスポンスで答えます。</p>
+    <p id="pair-note" hidden>練習用の組み合わせ例です。返しと進行を選ぶと、4拍のカウントインに続いてコールと返しを通して練習できます。</p>
     <p id="error" role="status" hidden></p>
     <div id="scores"></div>
     <audio id="player" preload="none"></audio>

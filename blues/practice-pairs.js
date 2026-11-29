@@ -4,10 +4,13 @@ const pairLabel = pairToggle.closest('label');
 const pairNote = document.querySelector('#pair-note');
 
 function arrangePairs() {
+  stopPair();
+  player.pause();
   const minor = book === books.minor;
   pairLabel.hidden = !minor;
   const enabled = minor && pairToggle.checked;
   pairNote.hidden = !enabled;
+  document.querySelector('#summary').textContent = enabled ? '全13組 · Swing · ♩ = 96 · 4小節' : `全${book.count}フレーズ · Swing · ♩ = 96 · メロディー2回`;
   const cards = Array.from(scores.querySelectorAll('.phrase[id]'));
   const byNumber = new Map(cards.map(card => [Number(card.id.slice(7)), card]));
   for (const card of cards) {
@@ -28,14 +31,9 @@ function arrangePairs() {
     const alternative = byNumber.get(alternate).cloneNode(true);
     alternative.removeAttribute('id');
     alternative.querySelector('h2').textContent = '別の返し · フレーズ ' + alternate;
-    const play = alternative.querySelector('button');
-    play.textContent = '▶ 再生';
-    play.setAttribute('aria-pressed', 'false');
-    play.setAttribute('aria-label', '別の返し フレーズ ' + alternate + ' を再生');
-    play.addEventListener('click', () => toggle(play));
     const description = document.createElement('p');
     description.textContent = reason;
-    group.append(description, callCard, responseCard, alternative);
+    group.append(pairControls(call, response, alternate), description, callCard, responseCard, alternative);
     return group;
   });
   scores.replaceChildren(...groups);
