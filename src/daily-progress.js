@@ -6,7 +6,6 @@
   const TRAINING_IDS = [
     "blues",
     "hanon",
-    "oscar-peterson",
     "lick-1",
     "lick-2",
     "lick-3",
