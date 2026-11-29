@@ -8,7 +8,7 @@ function arrangePairs() {
   pairLabel.hidden = !minor;
   const enabled = minor && pairToggle.checked;
   pairNote.hidden = !enabled;
-  const cards = Array.from(scores.querySelectorAll('.phrase'));
+  const cards = Array.from(scores.querySelectorAll('.phrase[id]'));
   const byNumber = new Map(cards.map(card => [Number(card.id.slice(7)), card]));
   for (const card of cards) {
     const number = card.id.slice(7);
@@ -25,12 +25,17 @@ function arrangePairs() {
     const responseCard = byNumber.get(response);
     callCard.querySelector('h2').textContent = 'コール · ' + call;
     responseCard.querySelector('h2').textContent = 'レスポンス · ' + response;
-    const link = document.createElement('a');
-    link.href = '#' + byNumber.get(alternate).id;
-    link.textContent = '別の返し：フレーズ ' + alternate;
+    const alternative = byNumber.get(alternate).cloneNode(true);
+    alternative.removeAttribute('id');
+    alternative.querySelector('h2').textContent = '別の返し · フレーズ ' + alternate;
+    const play = alternative.querySelector('button');
+    play.textContent = '▶ 再生';
+    play.setAttribute('aria-pressed', 'false');
+    play.setAttribute('aria-label', '別の返し フレーズ ' + alternate + ' を再生');
+    play.addEventListener('click', () => toggle(play));
     const description = document.createElement('p');
     description.textContent = reason;
-    group.append(description, callCard, responseCard, link);
+    group.append(description, callCard, responseCard, alternative);
     return group;
   });
   scores.replaceChildren(...groups);
