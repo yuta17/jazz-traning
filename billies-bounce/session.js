@@ -68,7 +68,7 @@ function bassSoloBeat(b,beat,line,swing,ending){
 }
 function beatCount(bar){
  if(bar.role==="piano")return bar.walking ? 4 : 2;
- if(bar.role==="head" || bar.role==="out")return 2;
+ if(bar.role==="head" || bar.role==="out")return 4;
  return 0;
 }
 // Keep the pulse stable. Vary the line and the drummer independently.
@@ -141,10 +141,14 @@ function kick(t,a=.065){
  if(band.sound(ctx,drumBus,voices,"kick",t,a*2,0,.985+Math.random()*.03))return;
  osc(t,.14,100,a,drumBus,"sine",45);}
 function near(m,target){while(m-target>6)m-=12;while(target-m>6)m+=12;return Math.max(36,Math.min(64,m));}
-function playHead(t,sec,b,beat,swing,feel,c,following,prev){
+function playHead(t,sec,b,beat,swing,feel,c,following,prev,nextBar){
  const jitter=()=>Math.min(.009,sec*.024)*(Math.random()*2-1);
  const down=b.bar===0 && beat===0;
- const fill=b.bar%4===3 && beat===3 && Math.random()<style.fill;
+ const turn=b.bar===11 && beat===3;
+ const lift=turn && feel.two && nextBar?.walking;
+ const drop=turn && b.role==="head" && nextBar?.role==="piano";
+ const fill=!drop && !b.resolve && b.bar%4===3 && beat===3 &&
+   Math.random()<style.fill*(feel.two ? .3 : 1);
  const pulse=down?t:t+jitter();
  if(beat%2)hat(pulse+jitter(),feel.two ? .072 : .09);
  if(feel.two){
@@ -153,11 +157,14 @@ function playHead(t,sec,b,beat,swing,feel,c,following,prev){
    if([1,3,0,-1][feel.drums]===beat)snare(t+sec*swing,.032);
  }else{
    ride(pulse,down ? .115 : beat%2 ? .085 : .068);
-   if(beat%2 && (feel.drums!==2 || beat===3))ride(t+sec*swing+jitter(),.052);
+   if(!drop && beat%2 && (feel.drums!==2 || beat===3))ride(t+sec*swing+jitter(),.052);
    if(beat===0 || (beat===2 && feel.drums===3))kick(pulse,.055);
    if([0,2,1,-1][feel.drums]===beat)snare(t+sec*swing,.06);
  }
- if(fill || (feel.two && b.bar===11 && beat===3)){
+ if(lift){
+   snare(t+sec/3,.048);
+   snare(t+sec*2/3,.095);
+ }else if(fill){
    if(rand(2))snare(t+sec/3,.052);
    snare(t+sec*2/3,.085);
  }
@@ -220,7 +227,7 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,phrase
     const last=beat===3,following=last&&nbar?chord(nbar.bar,0,nbar.resolve):chord(b.bar,(beat+1)%4,b.resolve);
     if(beatCount(b)){
       if(beat===0 && b.bar%2===0)feel=headFeel(b);
-      prev=playHead(t,sec,b,beat,swing,feel,c,following,prev);
+      prev=playHead(t,sec,b,beat,swing,feel,c,following,prev,nbar);
     }
     else if(b.role==="drumTrade"){
       const local=b.bar%4*4+beat;
