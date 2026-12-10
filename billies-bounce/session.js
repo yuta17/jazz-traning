@@ -9,6 +9,7 @@ const chords=tune?.chords ?? [
 const tonic=chords[0], rootNote=tonic[1];
 function chord(bar,beat,resolve=false){
  if(resolve&&bar===11)return tonic;
+ if(beat>=2 && tune?.secondHalf?.[bar])return tune.secondHalf[bar];
  if(!tune && beat>=2){if(bar===3)return tonic;if(bar===7)return ["G7",43,[0,4,7,10]];if(bar===10)return ["D7",50,[0,4,7,10]];if(bar===11)return ["C7",48,[0,4,7,10]];}
  return chords[bar];
 }
