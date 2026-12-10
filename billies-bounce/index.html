@@ -7,7 +7,8 @@
 <style>
 .session{max-width:800px;margin:auto;padding:18px;background:var(--surface);min-height:100vh}.session h1{margin:16px 0 4px}.sub{color:var(--muted)}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin:20px 0}.controls label{display:grid;gap:6px;font-weight:600}.controls input,.controls select{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{border:0;border-radius:8px;padding:12px 16px;background:var(--primary);color:white;font-weight:bold;cursor:pointer}.actions button:disabled{opacity:.45;cursor:default}.actions #stop{background:#454952}.stage{margin:20px 0;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}#phase{font-size:clamp(24px,6vw,42px);font-weight:800;margin:6px 0}.beats{display:flex;gap:8px;margin:12px 0}.beats span{width:24px;height:24px;border-radius:50%;background:var(--line)}.beats .on{background:var(--primary)}.chart{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.chart div{padding:10px 4px;text-align:center;border:1px solid var(--line);border-radius:6px;font-weight:bold}.chart small{display:block;font-weight:normal;color:var(--muted)}.chart .on{background:var(--primary);color:white}.chart .on small{color:white}.levels{display:flex;flex-wrap:wrap;gap:18px;margin:16px 0}.levels label{display:grid;gap:4px}.note{line-height:1.7;color:var(--muted);font-size:.9rem}.toggle{display:block;margin:10px 0}.stage[data-role="drum"]{border-color:var(--accent)} 
 </style>
-<script defer src="./session.js?v=6"></script>
+<script defer src="./band.js?v=1"></script>
+<script defer src="./session.js?v=7"></script>
 </head>
 <body><main class="session">
 <nav><a href="../">← ホーム</a></nav>
@@ -18,12 +19,15 @@
 <label>ベースソロ<select id="bass"><option value="random">ランダム（ピアノ未満）</option><option value="1">1コーラス</option><option value="2">2コーラス</option><option value="3">3コーラス</option></select></label>
 <label>4バース（コーラス）<select id="trade"><option value="2">2コーラス</option><option value="4">4コーラス</option><option value="6">6コーラス</option></select></label>
 <label>ベースソロの終わり方<select id="ending"><option value="random">ランダム</option><option value="root">Fに着地して伸ばす</option><option value="quarters">4分音符でFに着地</option></select></label>
+<label>伴奏の雰囲気<select id="style"><option value="random">毎回変える</option><option value="soft">控えめ・ブラシ中心</option><option value="steady">スタンダード</option><option value="push">力強く・フィル多め</option></select></label>
 <label>スウィング感<select id="swing"><option value=".6667">3連系</option><option value=".58">浅め</option></select></label>
 </div>
+<label class="toggle"><input type="checkbox" id="respond"> 4バースでピアノのリズムをドラムが拾う</label>
+<p class="note">ヘッドホン推奨。オンにすると演奏終了までマイクを使い、打鍵のタイミングを端末内で検出します。音声の録音・送信はありません。</p>
 <div class="actions"><button id="voice">掛け声で開始</button><button id="manual">カウントインで開始</button><button id="stop" disabled>停止</button></div>
 <p class="note">掛け声：ワーン、ツー、ワン・ツー・スリー・フォー。最初の2声は各2拍分伸ばし、声の間を少し空けます。後半は1拍ずつ。静かな環境でマイクを許可してください。音声の大きさと間隔で検出し、録音・送信はしません。</p>
 <div class="levels"><label>ベース音量<input type="range" id="bassVol" min="0" max="100" value="80"></label><label>ドラム音量<input type="range" id="drumVol" min="0" max="100" value="55"></label><label>マイク感度<input type="range" id="sensitivity" min="1" max="100" value="50"></label></div>
 <label class="toggle"><input type="checkbox" id="hide"> 演奏中の小節・交代表示を隠す（耳で判断）</label>
 <div id="stage" class="stage" data-role="idle"><div id="phase">Ready</div><div id="detail" role="status">スタート方法を選んでください。</div><div id="beats" class="beats" aria-hidden="true"><span></span><span></span><span></span><span></span></div><div id="chart" class="chart" aria-label="12小節の進行"></div></div>
 <p class="note">テーマ（12小節×2）→ ピアノソロ → ベースソロ → ピアノとドラムの4バース → テーマに戻る（12小節×2）→ Fで終了。前後のテーマは1周目が2ビート（1・3拍）、2周目が4ビート（毎拍）。ピアノソロは4ビートです。4バース中はベースを休ませ、ピアノの番はドラムの薄いタイムのみ、ドラムの番はドラムフィル。伴奏は練習用のオリジナル生成フレーズです。テーマは自分で弾いてください。</p>
-</main></body></html>
+<small><a href="./sounds/LICENSE.txt">音源 · FluidR3 GM / Frank Wen / MIDI.js Soundfonts</a></small></main></body></html>

@@ -59,4 +59,15 @@ assert.equal(detectCount([0,1,2,2.5,3,3.5]).downbeat,4);
 assert.equal(detectCount([0,1,2,2.5,3,3.5]).bpm,120);
 assert.equal(detectCount([0,.5,1,1.5,2,2.5]),null);
 assert.equal(detectCount([0,1,2,2.5]),null);
+const {quote,trade}=require("../billies-bounce/band.js");
+for(const swing of [.58,2/3]){
+ const heard=quote([1,10.01,10.5+swing*.5,11.02,11.03,13.5,19],10,.5,swing);
+ assert.deepEqual(heard,[0,3,4,14]);
+ for(let i=0;i<4;i++){
+   const response=trade(heard,i,swing);
+   assert.deepEqual(response.filter(e=>e.beat<8).map(e=>e.beat*2+Number(e.offset>0)),heard);
+   assert.ok(response.some(e=>e.beat===15));
+   assert.ok(trade([],i,swing).every(e=>e.beat+e.offset<16));
+ }
+}
 console.log("Billie's Bounce session checks passed");
