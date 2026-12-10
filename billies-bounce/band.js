@@ -1,0 +1,72 @@
+(function(root){
+"use strict";
+const names=["ride","bell","hat","kick","snare","soft","tom","floor"];
+const buffers=new Map();
+let loading;
+async function load(ctx){
+ if(loading)return loading;
+ loading=Promise.allSettled([...names,...Array.from({length:11},(_,i)=>36+i*3)].map(async key=>{
+   const response=await fetch("./sounds/"+key+(typeof key==="number"?".mp3":".wav"));
+   if(!response.ok)throw Error("sample");
+   const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
+   const wave=buffer.getChannelData(0);
+   let peak=0,start=0;
+   for(const x of wave)peak=Math.max(peak,Math.abs(x));
+   if(!peak)return;
+   while(Math.abs(wave[start])<peak*.012)start++;
+   buffers.set(key,{buffer,peak,offset:Math.max(0,start/buffer.sampleRate-.002)});
+ }));
+ return loading;
+}
+function sound(ctx,bus,voices,key,t,level,duration,rate=1){
+ const sample=buffers.get(key);
+ if(!sample)return false;
+ const {buffer,peak,offset}=sample;
+ const src=ctx.createBufferSource(), gain=ctx.createGain();
+ src.buffer=buffer;
+ src.playbackRate.value=rate;
+ src.connect(gain);gain.connect(bus);
+ gain.gain.setValueAtTime(level/peak,t);
+ if(duration){
+   gain.gain.setValueAtTime(level/peak,t+duration);
+   gain.gain.exponentialRampToValueAtTime(.00001,t+duration+.055);
+ }
+ voices.add(src);src.onended=()=>voices.delete(src);
+ src.start(t,offset);
+ if(duration)src.stop(t+duration+.06);
+ return true;
+}
+// Four bars of piano attacks become a two-bar rhythmic quote and a two-bar answer.
+function quote(attacks,start,sec,swing){
+ const slots=new Set();
+ for(const t of attacks){
+   const pos=(t-start)/sec;
+   if(pos<-.12 || pos>=15.85)continue;
+   const beat=Math.floor(pos), frac=pos-beat;
+   const slot=2*beat+(frac<swing/2?0:frac<(1+swing)/2?1:2);
+   if(slot>=0 && slot<32)slots.add(slot);
+ }
+ const first=[...slots].filter(x=>x<16);
+ return first.length>=3?first:[...slots].filter(x=>x>=16).map(x=>x-16);
+}
+const calls=[
+ [0,3,4,7,8,9,11,14],[1,2,3,5,6,10,11,13,15],
+ [0,2,5,7,9,10,12,13],[0,1,3,6,7,8,11,12,15]
+];
+function trade(heard,variant,swing){
+ const phrase=heard.length>=3?heard:calls[variant];
+ const events=[];
+ function add(slot,voice,level){
+   events.push({beat:Math.floor(slot/2),offset:slot%2?swing:0,voice,level});
+ }
+ phrase.forEach((slot,i)=>add(slot,["snare","soft","tom","snare","floor"][(i+variant)%5],slot%2 ? .16 : .22));
+ const answer=calls[(variant+1)%4];
+ answer.filter(n=>n<12).forEach((n,i)=>add(16+n,["tom","snare","floor","kick"][(i+variant)%4],.2));
+ for(let i=0;i<6;i++)events.push({beat:14+Math.floor(i/3),offset:i%3/3,
+   voice:["snare","soft","tom","floor","kick","ride"][i],level:.13+i*.018});
+ return events;
+}
+const api={load,sound,quote,trade,buffers};
+if(typeof module!=="undefined")module.exports=api;
+else root.SessionBand=api;
+})(globalThis);
