@@ -15,7 +15,7 @@ function makePlan(piano,bass,trade,ending){
  if(!Number.isInteger(piano)||piano<2||piano>24||!Number.isInteger(bass)||bass<1||bass>=piano||![2,4,6].includes(trade)||!["root","quarters"].includes(ending))throw Error("ソロの回数を確認してください（ベースはピアノより少なく）。");
  const bars=[];
  const add=(role,n)=>{for(let c=0;c<n;c++)for(let bar=0;bar<12;bar++)bars.push({role:role==="trade"?(Math.floor((c*12+bar)/4)%2?"drumTrade":"pianoTrade"):role,bar,chorus:c+1,total:n,resolve:role==="bass"&&c===n-1&&bar===11||role==="out"&&c===n-1&&bar===11});};
- add("head",2);add("piano",piano);add("bass",bass);add("trade",trade);add("out",1);return bars;
+ add("head",2);add("piano",piano);add("bass",bass);add("trade",trade);add("out",2);return bars;
 }
 function detectCount(times){
  if(times.length<6)return null;
@@ -164,14 +164,14 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,phrase
    else {
     const index=Math.floor(n/4),b=bars[index],beat=n%4,c=chord(b.bar,beat,b.resolve),nbar=bars[index+1];
     const last=beat===3,following=last&&nbar?chord(nbar.bar,0,nbar.resolve):chord(b.bar,(beat+1)%4,b.resolve);
-    if(b.role==="head"){
+    if(b.role==="head" || (b.role==="out" && !b.resolve)){
       if(beat===0 && b.bar%2===0)feel=headFeel(b.chorus);
       prev=playHead(t,sec,b,beat,swing,feel,c,following,prev);
     }
     else if(b.role==="drumTrade"){ride(t,.11);kick(t,.09);snare(t,.13);if((b.bar%4+beat)%2===0)snare(t+sec*swing,.15);if(last)hat(t+sec*swing,.13);}
     else if(b.role==="pianoTrade"){ride(t,.045);if(beat%2)hat(t,.05);}
     else {ride(t);if(beat%2){hat(t);ride(t+sec*swing,.05);}if(beat===0)kick(t);if(beat===2&&rand(3)===0)snare(t,.07);}
-    if(b.role==="piano"||b.role==="out"){let m=beat===0?near(c[1],prev):last?near(following[1]+(rand(2)?1:-1),prev):near(c[1]+c[2][1+rand(3)],prev);if(b.resolve)m=41;bassNote(t,m,sec*.8);prev=m;}
+    if(b.role==="piano" || (b.role==="out" && b.resolve)){let m=beat===0?near(c[1],prev):last?near(following[1]+(rand(2)?1:-1),prev):near(c[1]+c[2][1+rand(3)],prev);if(b.resolve)m=41;bassNote(t,m,sec*.8);prev=m;}
     if(b.role==="bass"){
      if(b.bar===0 && beat===0)phraseStart=rand(soloLines.length);
      const line=soloLines[(phraseStart+Math.floor(b.bar/2))%soloLines.length];

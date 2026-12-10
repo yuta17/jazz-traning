@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 const {headFeel,headBeat,bassSoloBeat,countBeats,soloLines,soloNotes,makePlan,detectCount,chord}=require("../billies-bounce/session.js");
 for(let p=2;p<=24;p++)for(let b=1;b<p;b++)for(const trade of [2,4,6]){
  const bars=makePlan(p,b,trade,"root");
- assert.equal(bars.length,12*(2+p+b+trade+1));
+ assert.equal(bars.length,12*(2+p+b+trade+2));
  assert.equal(bars.filter(x=>x.role==="bass").length,12*b);
  assert.equal(bars[12*(2+p+b)-1].resolve,true);
  assert.ok(bars.slice(0,24).every((x,i)=>x.role==="head" && x.bar===i%12));
@@ -10,7 +10,14 @@ for(let p=2;p<=24;p++)for(let b=1;b<p;b++)for(const trade of [2,4,6]){
  assert.equal(bars[12*(2+p)].role,"bass");
  const trades=bars.slice(12*(2+p+b),12*(2+p+b+trade));
  trades.forEach((x,i)=>assert.equal(x.role,Math.floor(i/4)%2?"drumTrade":"pianoTrade"));
- assert.equal(bars.at(-1).resolve,true);
+ assert.equal(bars.at(-25).role,"drumTrade");
+ bars.slice(-24).forEach((x,i)=>{
+   assert.equal(x.role,"out");
+   assert.equal(x.bar,i%12);
+   assert.equal(x.chorus,1+Math.floor(i/12));
+   assert.equal(x.total,2);
+   assert.equal(x.resolve,i===23);
+ });
 }
 for(const chorus of [1,2]){
  const feel=headFeel(chorus,()=>.35);
