@@ -4,6 +4,8 @@
 
 ## 仕様
 
+- `billies-bounce/` でFジャズブルースのセッション練習。掛け声（音量とタイミングの検出）、ピアノソロ、短いベースソロ、4バース、テーマアウトを通して練習できます。音声は端末内で処理し、伴奏はWeb Audioで生成します。マイクにはHTTPSまたはlocalhostが必要です。
+
 - `blues/` にキーCのMinor（26フレーズ・初期表示）とMajor（32フレーズ）の譜面・スウィング音源を収録。各段で再生と繰り返しができます。
 
 - `altered-scale/` で解決先のm7コードだけを表示。12キーを重複なしでランダム出題し、「弾けた」で完了件数が進み、12問で終了
@@ -39,6 +41,7 @@ python3 -m http.server 4173
 ## 検証
 
 ```bash
+node scripts/validate-billies-bounce.js
 node scripts/validate-blues.js
 node scripts/validate-training-settings.js
 node scripts/validate-theory.js
