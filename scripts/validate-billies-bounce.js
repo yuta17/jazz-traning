@@ -60,6 +60,13 @@ for(const ending of ["root","quarters"]){
 }
 assert.throws(()=>makePlan(2,2,2,"root"));
 assert.throws(()=>makePlan(2,0,2,"root"));
+for(let beat=0;beat<4;beat++){
+ assert.equal(chord(3,beat)[0],"F7");
+ assert.equal(chord(7,beat)[0].split(" / ")[0],beat<2?"Am7♭5":"D7");
+}
+for(let walk=0;walk<3;walk++){
+ assert.equal(themeWalk({bar:7},{walk},2,.58)[0].pitch%12,2);
+}
 assert.equal(chord(11,3,true)[0],"F7");
 assert.equal(chord(11,3,false)[0],"C7");
 assert.equal(detectCount([0,1,2,2.5,3,3.5]).downbeat,4);
