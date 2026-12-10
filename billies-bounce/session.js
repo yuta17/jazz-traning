@@ -255,9 +255,17 @@ function listenToPiano(token){
  }
  poll();
 }
-function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,phraseStart=0,feel,answer=[],variant=rand(4);const sec=60/bpm,{bars,ending,swing}=config;const end=bars.length*4;ui=[];status(countIn?"COUNT IN":"READY","演奏開始");
+function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,phraseStart=0,feel,answer=[],variant=rand(4);const sec=60/bpm,{bars,ending,swing}=config;const end=bars.length*4;ui=[];let remaining=0;
+ if(!countIn)status("READY","演奏開始");
  const firstWalks=[];
  function tick(){
+  if(countIn && ctx.currentTime<start){
+    const seconds=Math.ceil(start-ctx.currentTime);
+    if(seconds!==remaining){
+      remaining=seconds;
+      status("準備",seconds+"秒後にカウントイン");
+    }
+  }
   while(n<=end&&next<ctx.currentTime+.13){
    const t=next;
    if(n<0){
@@ -327,17 +335,20 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,
  }
  timer=setInterval(tick,25);tick();
 }
+function startCountIn(config,bpm){
+ play(config,bpm,ctx.currentTime+2,8);
+}
 async function begin(voice){if(active)return;let token=++run;state(true);try{const config=read();
  style=styles[$("style").value] || Object.values(styles)[rand(3)];let bpm=+$("bpm").value;if(!Number.isFinite(bpm)||bpm<60||bpm>220)throw Error("BPMは60〜220で設定してください。");status("準備中","伴奏を読み込んでいます");
  await audio();
  await Promise.race([band.load(ctx),new Promise(resolve=>setTimeout(resolve,3500))]);
  if(token!==run)return;
  const respond=$("respond").checked;
- if(!voice && !respond){play(config,bpm,ctx.currentTime+.12,8);return;}
+ if(!voice && !respond){startCountIn(config,bpm);return;}
  if(!navigator.mediaDevices?.getUserMedia)throw Error("マイクにはHTTPSまたはlocalhostが必要です。");
  status("LISTENING","マイクを許可してください。");
  const incoming=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});if(token!==run){incoming.getTracks().forEach(t=>t.stop());return;}stream=incoming;
- analyser=ctx.createAnalyser();analyser.fftSize=512;ctx.createMediaStreamSource(stream).connect(analyser);if(!voice){listenToPiano(token);play(config,bpm,ctx.currentTime+.12,8);return;}
+ analyser=ctx.createAnalyser();analyser.fftSize=512;ctx.createMediaStreamSource(stream).connect(analyser);if(!voice){listenToPiano(token);startCountIn(config,bpm);return;}
  const data=new Float32Array(analyser.fftSize);let quietSince=null,times=[],last=-10,armed=true,base=.005;const waitStart=ctx.currentTime;
  function listen(){if(token!==run)return;const now=ctx.currentTime;if(now-waitStart>45){stop("掛け声の待機時間が終了しました");return;}
  analyser.getFloatTimeDomainData(data);let rms=0;for(const x of data)rms+=x*x;rms=Math.sqrt(rms/data.length);const threshold=Math.max(.009,base*3)*(.45+1.1*(1-(+$("sensitivity").value/100)));
