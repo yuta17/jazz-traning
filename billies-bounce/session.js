@@ -63,22 +63,22 @@ function bassSoloBeat(b,beat,line,swing,ending){
   }
   return soloNotes(line,b.bar,beat,swing);
 }
-// Choose a feel per two bars so the rhythm section breathes together.
-function headFeel(chorus, random=Math.random){
- const roll=random();
- const two=chorus===1 ? roll<.55 : roll<.18;
- return {two, pickup:random()<.65, skip:random()<.45, accent:random()<.5?1:3};
+function beatCount(bar){
+ if(bar.role==="piano")return 4;
+ if(bar.role==="head" || bar.role==="out")return bar.chorus===1 ? 2 : 4;
+ return 0;
+}
+// Keep the pulse stable. Vary the line and the drummer independently.
+function headFeel(bar, random=Math.random){
+ return {two:beatCount(bar)===2, line:Math.floor(random()*4), drums:Math.floor(random()*4)};
 }
 function headBeat(feel,beat,swing){
- const slots=feel.two ? [0,2] : [0,1,2,3];
- const notes=slots.includes(beat) ? [{offset:0,length:feel.two?1.65:.84}] : [];
- if(feel.pickup && beat===3){
-   if(notes.length)notes[0].length=swing*.83;
-   notes.push({offset:swing,length:(1-swing)*.77});
- }
- return notes;
+ if(feel.two)return beat%2 ? [] : [{offset:0,length:[1.85,1.63,1.78,1.54][feel.line]}];
+ if(feel.line===3 && beat===3)
+   return [{offset:0,length:swing*.87},{offset:swing,length:(1-swing)*.78}];
+ return [{offset:0,length:.88}];
 }
-const api={headFeel,headBeat,bassSoloBeat,countBeats,soloLines,soloNotes,makePlan,detectCount,chord,chords};
+const api={beatCount,headFeel,headBeat,bassSoloBeat,countBeats,soloLines,soloNotes,makePlan,detectCount,chord,chords};
 if(typeof module!=="undefined")module.exports=api;
 if(!root.document)return;
 const $=id=>document.getElementById(id),rand=n=>Math.floor(Math.random()*n);
@@ -125,21 +125,32 @@ function playHead(t,sec,b,beat,swing,feel,c,following,prev){
  const down=b.bar===0 && beat===0;
  const fill=b.bar%4===3 && beat===3 && rand(4)!==0;
  const pulse=down?t:t+jitter();
- ride(pulse,beat===feel.accent ? .085 : .058);
- if(beat%2){
-   hat(pulse+jitter(),.065+Math.random()*.024);
-   if(!feel.skip || beat===feel.accent)ride(t+sec*swing+jitter(),.045);
+ if(beat%2)hat(pulse+jitter(),feel.two ? .072 : .09);
+ if(feel.two){
+   if(beat%2===0)ride(pulse,.047);
+   if(beat===0 || (beat===2 && feel.drums===1))kick(pulse,.04);
+   if([1,3,0,-1][feel.drums]===beat)snare(t+sec*swing,.032);
+ }else{
+   ride(pulse,down ? .115 : beat%2 ? .085 : .068);
+   if(beat%2 && (feel.drums!==2 || beat===3))ride(t+sec*swing+jitter(),.052);
+   if(beat===0 || (beat===2 && feel.drums===3))kick(pulse,.055);
+   if([0,2,1,-1][feel.drums]===beat)snare(t+sec*swing,.06);
  }
- if(beat===0)kick(pulse,.045);
- if(fill){
+ if(fill || (feel.two && b.bar===11 && beat===3)){
    if(rand(2))snare(t+sec/3,.052);
    snare(t+sec*2/3,.085);
- }else if(beat===feel.accent && rand(3)===0)snare(t+sec*swing+jitter(),.046);
+ }
  for(const note of headBeat(feel,beat,swing)){
    let pitch=c[1];
-   if(note.offset || (beat===3 && !feel.pickup))pitch=following[1]+(rand(2)?1:-1);
-   else if(beat!==0 && !(beat===2 && chord(b.bar,0)[1]!==c[1]))
-     pitch+=c[2][1+rand(3)];
+   const change=beat===2 && chord(b.bar,0)[1]!==c[1];
+   if(feel.two){
+     if(beat===2 && !change)pitch+=c[2][[2,2,1,0][feel.line]];
+   }else if(note.offset || (beat===3 && feel.line!==3)){
+     pitch=following[1]+[1,-1,-1,1][feel.line];
+   }else if(!change){
+     const degrees=[[0,1,2,3],[0,2,1,0],[0,3,2,1],[0,1,2,2]];
+     pitch+=c[2][degrees[feel.line][beat]];
+   }
    prev=near(pitch,Math.max(42,prev));
    if(prev>52)prev-=12;
    const onset=down?t:t+sec*note.offset+jitter();
@@ -148,7 +159,7 @@ function playHead(t,sec,b,beat,swing,feel,c,following,prev){
  return prev;
 }
 function read(){const p=+$("piano").value,b=$("bass").value==="random"?1+rand(Math.max(1,p-1)):+$("bass").value,trade=+$("trade").value,e=$("ending").value==="random"?(rand(2)?"root":"quarters"):$("ending").value;return {bars:makePlan(p,b,trade,e),ending:e,swing:+$("swing").value};}
-function show(bar,beat,count){const hidden=$("hide").checked;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=!hidden&&bar&&bar.resolve&&i===11?"F7":chords[i][0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":bar.chorus+"/"+bar.total+" chorus · "+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=hidden?"session":bar.role==="drumTrade"?"drum":bar.role;}
+function show(bar,beat,count){const hidden=$("hide").checked;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=!hidden&&bar&&bar.resolve&&i===11?"F7":chords[i][0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":(beatCount(bar)?beatCount(bar)+"ビート · ":"")+bar.chorus+"/"+bar.total+" chorus · "+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=hidden?"session":bar.role==="drumTrade"?"drum":bar.role;}
 function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,phraseStart=0,feel;const sec=60/bpm,{bars,ending,swing}=config;const end=bars.length*4;ui=[];status(countIn?"COUNT IN":"READY","演奏開始");
  function tick(){
   while(n<=end&&next<ctx.currentTime+.13){
@@ -164,14 +175,14 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,phrase
    else {
     const index=Math.floor(n/4),b=bars[index],beat=n%4,c=chord(b.bar,beat,b.resolve),nbar=bars[index+1];
     const last=beat===3,following=last&&nbar?chord(nbar.bar,0,nbar.resolve):chord(b.bar,(beat+1)%4,b.resolve);
-    if(b.role==="head" || (b.role==="out" && !b.resolve)){
-      if(beat===0 && b.bar%2===0)feel=headFeel(b.chorus);
+    if(beatCount(b) && !b.resolve){
+      if(beat===0 && b.bar%2===0)feel=headFeel(b);
       prev=playHead(t,sec,b,beat,swing,feel,c,following,prev);
     }
     else if(b.role==="drumTrade"){ride(t,.11);kick(t,.09);snare(t,.13);if((b.bar%4+beat)%2===0)snare(t+sec*swing,.15);if(last)hat(t+sec*swing,.13);}
     else if(b.role==="pianoTrade"){ride(t,.045);if(beat%2)hat(t,.05);}
     else {ride(t);if(beat%2){hat(t);ride(t+sec*swing,.05);}if(beat===0)kick(t);if(beat===2&&rand(3)===0)snare(t,.07);}
-    if(b.role==="piano" || (b.role==="out" && b.resolve)){let m=beat===0?near(c[1],prev):last?near(following[1]+(rand(2)?1:-1),prev):near(c[1]+c[2][1+rand(3)],prev);if(b.resolve)m=41;bassNote(t,m,sec*.8);prev=m;}
+    if(b.role==="out" && b.resolve)bassNote(t,41,sec*.8);
     if(b.role==="bass"){
      if(b.bar===0 && beat===0)phraseStart=rand(soloLines.length);
      const line=soloLines[(phraseStart+Math.floor(b.bar/2))%soloLines.length];
