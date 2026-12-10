@@ -16,8 +16,11 @@ function makePlan(piano,bass,trade,ending,random=Math.random){
  const bars=[];
  const add=(role,n)=>{for(let c=0;c<n;c++)for(let bar=0;bar<12;bar++)bars.push({role:role==="trade"?(Math.floor((c*12+bar)/4)%2?"drumTrade":"pianoTrade"):role,bar,chorus:c+1,total:n,resolve:role==="bass"&&c===n-1&&bar===11||role==="out"&&c===n-1&&bar===11});};
  add("head",2);add("piano",piano);add("bass",bass);add("trade",trade);add("out",2);
- const walkingFrom=2+Math.floor(random()*(piano-1));
- for(const b of bars)if(b.role==="piano")b.walking=b.chorus>=walkingFrom;
+ // 10% early lift. Otherwise weight chorus starts 70:25:5.
+ const roll=random();
+ const startChorus=roll<.73 ? 2 : roll<.955 ? 3 : 4;
+ const walkingFrom=roll<.10 ? 8 : 12*(Math.min(piano,startChorus)-1);
+ for(const b of bars)if(b.role==="piano")b.walking=(b.chorus-1)*12+b.bar>=walkingFrom;
  return bars;
 }
 function detectCount(times){
@@ -145,11 +148,20 @@ function playHead(t,sec,b,beat,swing,feel,c,following,prev,nextBar){
  const jitter=()=>Math.min(.009,sec*.024)*(Math.random()*2-1);
  const down=b.bar===0 && beat===0;
  const turn=b.bar===11 && beat===3;
- const lift=turn && feel.two && nextBar?.walking;
- const drop=turn && b.role==="head" && nextBar?.role==="piano";
+ const lift=beat===3 && feel.two && nextBar?.walking;
+ const drop=turn && (nextBar?.role==="bass" || (b.role==="head" && nextBar?.role==="piano"));
  const fill=!drop && !b.resolve && b.bar%4===3 && beat===3 &&
    Math.random()<style.fill*(feel.two ? .3 : 1);
  const pulse=down?t:t+jitter();
+ if(b.resolve){
+   // Leave the last beat open before the final ensemble hit.
+   if(beat===3)return prev;
+   bassNote(t,[41,45,48][beat],sec*.83,.27);
+   if(beat===0)ride(t,.075);
+   if(beat===1)hat(t,.07);
+   if(beat===2)snare(t,.075);
+   return prev;
+ }
  if(beat%2)hat(pulse+jitter(),feel.two ? .072 : .09);
  if(feel.two){
    if(beat%2===0)ride(pulse,.047);
@@ -171,8 +183,7 @@ function playHead(t,sec,b,beat,swing,feel,c,following,prev,nextBar){
  for(const note of headBeat(feel,beat,swing)){
    let pitch=c[1];
    const change=beat===2 && chord(b.bar,0)[1]!==c[1];
-   if(b.resolve)pitch=41;
-   else if(feel.two){
+   if(feel.two){
      if(beat===2 && !change)pitch+=c[2][[2,2,1,0][feel.line]];
    }else if(note.offset || (beat===3 && feel.line!==3)){
      pitch=following[1]+[1,-1,-1,1][feel.line];
@@ -180,14 +191,14 @@ function playHead(t,sec,b,beat,swing,feel,c,following,prev,nextBar){
      const degrees=[[0,1,2,3],[0,2,1,0],[0,3,2,1],[0,1,2,2]];
      pitch+=c[2][degrees[feel.line][beat]];
    }
-   prev=b.resolve ? 41 : near(pitch,Math.max(42,prev));
+   prev=near(pitch,Math.max(42,prev));
    if(prev>52)prev-=12;
    const onset=down?t:t+sec*note.offset+jitter();
    bassNote(onset,prev,sec*note.length*(style.space+Math.random()*.045),note.offset ? .19 : beat===0 ? .29 : .245);
  }
  return prev;
 }
-function read(){const p=+$("piano").value,b=$("bass").value==="random"?1+rand(Math.max(1,p-1)):+$("bass").value,trade=+$("trade").value,e=$("ending").value==="random"?(rand(2)?"root":"quarters"):$("ending").value;return {bars:makePlan(p,b,trade,e),ending:e,swing:+$("swing").value};}
+function read(){const p=+$("piano").value,b=$("bass").value==="random"?1+rand(Math.max(1,Math.min(3,p-1))):+$("bass").value,trade=+$("trade").value,e=$("ending").value==="random"?(rand(2)?"root":"quarters"):$("ending").value;return {bars:makePlan(p,b,trade,e),ending:e,swing:+$("swing").value};}
 function show(bar,beat,count){const hidden=$("hide").checked;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=!hidden&&bar&&bar.resolve&&i===11?"F7":chords[i][0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":(beatCount(bar)?beatCount(bar)+"ビート · ":"")+bar.chorus+"/"+bar.total+" chorus · "+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=hidden?"session":bar.role==="drumTrade"?"drum":bar.role;}
 const attacks=[];
 function listenToPiano(token){
@@ -244,7 +255,13 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,phrase
       }
     }
     else if(b.role==="pianoTrade"){ride(t,.045);if(beat%2)hat(t,.05);}
-    else {ride(t);if(beat%2){hat(t);ride(t+sec*swing,.05);}if(beat===0)kick(t);if(beat===2&&rand(3)===0)snare(t,.07);}
+    else if(b.role==="bass"){
+      // Give the bass room, then bring the ride back for the handoff.
+      const returning=b.chorus===b.total && b.bar>=10;
+      if(beat%2)hat(t,.057);
+      if(returning || beat%2===0)ride(t,returning ? .062 : .034);
+      if(returning && beat%2 && !b.resolve)ride(t+sec*swing,.038);
+    }
 
     if(b.role==="bass"){
      if(b.bar===0 && beat===0)phraseStart=rand(soloLines.length);
