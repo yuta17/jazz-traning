@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict");
-const {countBeats,soloLines,soloNotes,makePlan,detectCount,chord}=require("../billies-bounce/session.js");
+const {bassSoloBeat,countBeats,soloLines,soloNotes,makePlan,detectCount,chord}=require("../billies-bounce/session.js");
 for(let p=2;p<=24;p++)for(let b=1;b<p;b++)for(const trade of [2,4,6]){
  const bars=makePlan(p,b,trade,"root");
  assert.equal(bars.length,12*(2+p+b+trade+1));
@@ -13,11 +13,24 @@ for(let p=2;p<=24;p++)for(let b=1;b<p;b++)for(const trade of [2,4,6]){
  assert.equal(bars.at(-1).resolve,true);
 }
 assert.deepEqual(countBeats,[0,2,4,5,6,7]);
-for(const line of soloLines){
- const notes=Array.from({length:8},(_,i)=>soloNotes(line,Math.floor(i/4),i%4,2/3)).flat();
- assert.equal(notes.length,line.length);
- assert.ok(notes.some(n=>n.offset>0));
- assert.ok(notes.some(n=>n.length>1));
+for(const swing of [.58,2/3])for(const line of soloLines){
+ const notes=Array.from({length:48},(_,i)=>
+   bassSoloBeat({bar:Math.floor(i/4),chorus:1,total:2},i%4,line,swing,"quarters")
+    .map(n=>({...n,start:i+n.offset}))).flat();
+ assert.equal(notes.length,72);
+ assert.ok(notes.some(n=>n.start<4 && n.start+n.length>4));
+ assert.ok(notes.filter(n=>n.offset>0).length>=30);
+ notes.forEach((n,i)=>{
+   assert.ok(Number.isFinite(n.pitch) && n.length>0);
+   assert.ok(n.start+n.length<=(notes[i+1]?.start??48));
+ });
+}
+for(const ending of ["root","quarters"]){
+ const tail=Array.from({length:8},(_,i)=>bassSoloBeat(
+   {bar:10+Math.floor(i/4),chorus:2,total:2},i%4,soloLines[0],.58,ending)).flat();
+ assert.equal(tail.length,ending==="root"?5:8);
+ assert.ok(tail.every(n=>n.offset===0));
+ assert.equal(tail.at(-1).pitch%12,5);
 }
 assert.throws(()=>makePlan(2,2,2,"root"));
 assert.throws(()=>makePlan(2,0,2,"root"));
