@@ -122,3 +122,26 @@ for(const role of ["head","out","piano","bass"]){
  for(const beat of [2,3])assert.equal(chord(7,beat,false,role)[0],"D7");
 }
 for(let walk=0;walk<3;walk++)assert.notEqual(themeWalk({bar:7},{walk},1,.58)[0].pitch%12,3);
+
+for(const song of [require("../billies-bounce/session.js"),jam]){
+ for(const [total,roll] of [[2,.99],[4,0],[4,.4],[4,.99],[24,.5]]){
+   const walking=song.makePlan(total,1,2,"root",()=>roll).filter(b=>b.walking);
+   assert.equal(walking[0].energy,0);
+   assert.equal(walking.at(-2).energy,1);
+   const counts=[walking[0],walking[Math.floor(walking.length/2)],walking.at(-2),walking.at(-1)].map(bar=>{
+     const hits=[0,0];
+     for(let i=0;i<100;i++){
+       const feel=song.soloBacking(bar,song.headFeel(bar),()=>i/100);
+       const notes=[0,1,2,3].flatMap(beat=>song.headBeat(feel,beat,.58));
+       assert.equal(notes.filter(n=>!n.offset).length,4);
+       hits[0]+=notes.length-4;
+       hits[1]+=Number(feel.snareAt>=0)+Number(feel.kickAt>=0);
+     }
+     return hits;
+   });
+   for(const part of [0,1]){
+     assert.ok(counts[0][part]<counts[1][part] && counts[1][part]<counts[2][part]);
+     assert.equal(counts[3][part],0);
+   }
+ }
+}
