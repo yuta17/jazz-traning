@@ -23,10 +23,10 @@ function makePlan(piano,bass,trade,ending,random=Math.random){
  // The last chorus ends on the downbeat of bar 11, without a turnaround.
  bars.pop();
  bars[bars.length-1].finalHit=true;
- // 10% early lift. Otherwise weight chorus starts 70:25:5.
+ // Cumulative probability and zero-based bar offset from the solo start.
  const roll=random();
- const startChorus=roll<.73 ? 2 : roll<.955 ? 3 : 4;
- const walkingFrom=roll<.10 ? 8 : 12*(Math.min(piano,startChorus)-1);
+ const starts=[[.10,4],[.30,8],[.40,10],[.75,12],[.85,16],[.95,20],[1,piano===2?12:24]];
+ const walkingFrom=starts.find(([limit])=>roll<limit)[1];
  for(const b of bars)if(b.role==="piano"){
    const elapsed=(b.chorus-1)*12+b.bar-walkingFrom;
    b.walking=elapsed>=0;
