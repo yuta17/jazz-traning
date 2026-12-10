@@ -19,9 +19,10 @@ for(let p=2;p<=24;p++)for(let b=1;b<p;b++)for(const trade of [2,4,6]){
    assert.equal(x.resolve,i===23);
  });
 }
-for(const bar of makePlan(4,2,2,"root")){
+for(const [total,roll,from] of [[2,0,2],[4,0,2],[4,.5,3],[4,.999,4],[24,.999,24]])
+for(const bar of makePlan(total,1,2,"root",()=>roll)){
  const theme=bar.role==="head" || bar.role==="out";
- const expected=theme && bar.chorus===1 ? 2 : theme || bar.role==="piano" ? 4 : 0;
+ const expected=theme ? 2 : bar.role==="piano" ? (bar.chorus<from?2:4) : 0;
  assert.equal(beatCount(bar),expected);
  if(!expected)continue;
  for(let pattern=0;pattern<4;pattern++){
