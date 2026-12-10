@@ -84,7 +84,7 @@ function soloNotes(line, bar, beat, swing) {
     if(Number(slot[0])!==current) return [];
     const start=time(slot), gap=(line[i+1]?time(line[i+1]):8)-start;
     const length=gap>1.2 && current!==3 ? .48 : gap*.94;
-    return [{offset:start-current, pitch:pitches[Math.floor(bar/2)][i], length}];
+    return [{offset:start-current, pitch:pitches[Math.floor(bar/2)][i], index:i, length}];
   });
 }
 function bassSoloBeat(b,beat,line,swing,ending){
@@ -147,6 +147,7 @@ const api={soloBacking,themeWalk,beatCount,headFeel,headBeat,bassSoloBeat,countB
 if(typeof module!=="undefined" && !tune)module.exports={...api,forTune:data=>session({sessionTune:data})};
 if(!root.document)return api;
 const band=root.SessionBand;
+const practice=root.SessionPractice;
 const styles={
  soft:{ride:.7,brush:true,fill:.25,space:.68},
  steady:{ride:1,brush:false,fill:.55,space:.86},
@@ -157,10 +158,10 @@ const $=id=>document.getElementById(id),rand=n=>Math.floor(Math.random()*n);
 const labels={head:"THEME IN",piano:"YOUR SOLO",bass:"BASS SOLO",pianoTrade:"YOUR 4 BARS",drumTrade:"DRUM 4 BARS",out:"THEME OUT"};
 let ctx,bassBus,drumBus,noise,stream,analyser,raf,timer,run=0,voices=new Set(),ui=[],active=false;
 const cells=chords.map((c,i)=>{const x=document.createElement("div");x.innerHTML="<small>"+(i+1)+"</small><span>"+chord(i,0,false,"head")[0]+"</span>";$("chart").append(x);return x;});
-function state(on){active=on;$("respond").disabled=on;$("directTrade").disabled=on;$("voice").disabled=on;$("manual").disabled=on;$("stop").disabled=!on;document.querySelectorAll(".controls input,.controls select").forEach(x=>x.disabled=on);}
+function state(on){active=on;$("respond").disabled=on;$("flex").disabled=on;$("voice").disabled=on;$("manual").disabled=on;$("stop").disabled=!on;document.querySelectorAll(".controls input,.controls select").forEach(x=>x.disabled=on);}
 function status(title,detail){$("phase").textContent=title;$("detail").textContent=detail;}
 function micOff(){if(raf)cancelAnimationFrame(raf);raf=0;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;analyser=null;}
-function stop(message="停止しました"){run++;micOff();clearInterval(timer);timer=null;voices.forEach(s=>{try{s.stop();}catch{}});voices.clear();ui=[];state(false);cells.forEach((x,i)=>{x.classList.remove("on");x.querySelector("span").textContent=chord(i,0,false,"head")[0];});document.querySelectorAll(".beats span").forEach(x=>x.classList.remove("on"));status(message,"もう一度開始できます。");}
+function stop(message="停止しました"){$("compGuide").hidden=true;run++;micOff();clearInterval(timer);timer=null;voices.forEach(s=>{try{s.stop();}catch{}});voices.clear();ui=[];state(false);cells.forEach((x,i)=>{x.classList.remove("on");x.querySelector("span").textContent=chord(i,0,false,"head")[0];});document.querySelectorAll(".beats span").forEach(x=>x.classList.remove("on"));status(message,"もう一度開始できます。");}
 async function audio(){if(!ctx){const AC=root.AudioContext||root.webkitAudioContext;if(!AC)throw Error("Web Audio非対応のブラウザです。");ctx=new AC();bassBus=ctx.createGain();drumBus=ctx.createGain();const comp=ctx.createDynamicsCompressor();bassBus.connect(comp);drumBus.connect(comp);comp.connect(ctx.destination);noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}await ctx.resume();volumes();}
 function volumes(){if(ctx){bassBus.gain.setTargetAtTime(+$("bassVol").value/100,ctx.currentTime,.025);drumBus.gain.setTargetAtTime(+$("drumVol").value/100,ctx.currentTime,.025);}}
 function track(s,t,d){voices.add(s);s.onended=()=>voices.delete(s);if(s.buffer)s.start(t,Math.random()*s.buffer.duration);else s.start(t);s.stop(t+d);}
@@ -277,11 +278,22 @@ function read(){
  const b=$("bass").value==="random"?1+rand(Math.max(1,Math.min(3,p-1))):+$("bass").value;
  const trade=$("trade").value;
  const ending=$("ending").value==="random"?(rand(2)?"root":"quarters"):$("ending").value;
- const direct=$("directTrade").checked;
- const bars=makePlan(direct?2:p,direct?1:b,trade==="listen"?trade:+trade,ending);
- return {bars:direct?bars.slice(bars.findIndex(x=>x.role==="pianoTrade")):bars,ending,swing:+$("swing").value};
+ const entry=$("entry").value;
+ const direct=entry==="pianoTrade";
+ const piano=entry==="bass"?Math.max(4,b+1):p;
+ const plan=makePlan(direct?2:piano,direct?1:b,trade==="listen"?trade:+trade,ending);
+ const bars=plan.slice(plan.findIndex(x=>x.role===entry));
+ practice.arrange(bars,$("space").value);
+ return {bars,ending,swing:+$("swing").value,flex:$("flex").checked};
 }
-function show(bar,beat,count){const hidden=$("hide").checked;const closing=!hidden && bar?.role==="out" && bar.chorus===bar.total;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=closing && i>=10 ? (i===10?tonic[0]:"—") : chord(i,0,!hidden && bar?.resolve,hidden ? "head" : bar?.role ?? "head")[0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":bar.finalHit?"2/2 chorus · 11小節目 1拍目 · "+tonic[0]:(beatCount(bar)?beatCount(bar)+"ビート · ":"")+(bar.byEar?"":bar.chorus+"/"+bar.total+" chorus · ")+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=hidden?"session":bar.role==="drumTrade"?"drum":bar.role;}
+function show(bar,beat,count){
+ const guide=$("compGuide");
+ guide.hidden=!$("guide").checked || $("hide").checked || bar?.role!=="bass";
+ if(!guide.hidden){
+   const harmony=chord(bar.bar,beat,bar.resolve,bar.role);
+   guide.textContent=practice.comp(harmony)+(bar.bar%2===0?"　短く添える":"　余白を聴く");
+ }
+ const hidden=$("hide").checked;const closing=!hidden && bar?.role==="out" && bar.chorus===bar.total;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=closing && i>=10 ? (i===10?tonic[0]:"—") : chord(i,0,!hidden && bar?.resolve,hidden ? "head" : bar?.role ?? "head")[0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":bar.finalHit?"2/2 chorus · 11小節目 1拍目 · "+tonic[0]:(beatCount(bar)?beatCount(bar)+"ビート · ":"")+(bar.byEar?"":bar.chorus+"/"+bar.total+" chorus · ")+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=hidden?"session":bar.role==="drumTrade"?"drum":bar.role;}
 const attacks=[];
 function listenToPiano(token){
  const samples=new Float32Array(analyser.fftSize);
@@ -303,9 +315,10 @@ function listenToPiano(token){
  }
  poll();
 }
-function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,phraseStart=0,feel,answer=[],variant=rand(4);const sec=60/bpm,{bars,ending,swing}=config;const end=(bars.length-1)*4;ui=[];let remaining=0;
+function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,phraseStart=0,feel,answer=[],variant=rand(band.patterns);const base=60/bpm,{bars,ending,swing}=config;const end=(bars.length-1)*4;ui=[];let remaining=0;
  if(!countIn)status("READY","演奏開始");
- const firstWalks=[];
+ const firstWalks=[],beatTimes=[];
+ let phraseKind=0;
  function tick(){
   if(countIn && ctx.currentTime<start){
     const seconds=Math.ceil(start-ctx.currentTime);
@@ -315,7 +328,8 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,
     }
   }
   while(n<=end&&next<ctx.currentTime+.13){
-   const t=next;
+   const t=next,sec=practice.seconds(base,n,config.flex);
+   if(n>=0)beatTimes[n]=t;
    if(n<0){
      const i=countBeats.indexOf(n+countIn);
      if(i>=0){
@@ -333,7 +347,11 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,
    else {
     const index=Math.floor(n/4),b=bars[index],beat=n%4,c=chord(b.bar,beat,b.resolve,b.role),nbar=bars[index+1];
     const last=beat===3,following=last&&nbar?chord(nbar.bar,0,nbar.resolve,nbar.role):chord(b.bar,(beat+1)%4,b.resolve,b.role);
-    if(beatCount(b) || b.backing==="band"){
+    if(b.space){
+      if(beat===0 && (b.space==="stop" || b.firstHit)){
+        bassNote(t,c[1],sec*.48,.32);kick(t,.09);ride(t,.11);
+      }
+    }else if(beatCount(b) || b.backing==="band"){
       if(beat===0 && b.bar%2===0){
         feel=headFeel(b);
         if(b.role==="head" || b.role==="out"){
@@ -344,14 +362,20 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,
           feel.ghost=rand(3)===0;
         }
       }
-      if(beat===0 && b.walking)feel=soloBacking(b,feel);
+      if(beat===0 && b.walking){
+        feel=soloBacking(b,feel);
+        if($("respond").checked){
+          const count=attacks.filter(at=>at>=beatTimes[n-4] && at<t).length;
+          feel=practice.react(feel,count,b);
+        }
+      }
       prev=playHead(t,sec,b,beat,swing,feel,c,following,prev,nbar);
     }
     else if(b.role==="drumTrade"){
       const local=b.bar%4*4+beat;
       if(local===0){
-        variant=(variant+1+rand(3))%4;
-        const heard=$("respond").checked?band.quote(attacks,t-16*sec,sec,swing):[];
+        variant=(variant+1+rand(band.patterns-1))%band.patterns;
+        const heard=$("respond").checked?band.quote(attacks,beatTimes[n-16],base,swing):[];
         answer=band.trade(heard,variant,swing,b.cue);
       }
       if(beat%2 && !(b.cue==="return" && local>=12))hat(t,.05);
@@ -371,10 +395,15 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,
     }
 
     if(b.role==="bass"){
-     if(b.bar===0 && beat===0)phraseStart=rand(soloLines.length);
-     const line=soloLines[(phraseStart+Math.floor(b.bar/2))%soloLines.length];
-     for(const note of bassSoloBeat(b,beat,line,swing,ending)){
-       const walking=b.chorus===b.total && b.bar>=10;
+     if(b.bar%4===0 && beat===0){
+       phraseStart=rand(soloLines.length);
+       phraseKind=rand(4);
+     }
+     const line=soloLines[phraseStart];
+     const walking=b.chorus===b.total && b.bar>=10;
+     const notes=bassSoloBeat(b,beat,line,swing,ending);
+     const kind=(phraseKind+Math.floor(b.bar%4/2))%4;
+     for(const note of walking?notes:practice.phrase(kind,notes)){
        const grace=!walking && note.length>.8 && rand(4)===0;
        const at=t+sec*note.offset;
        const lead=grace?Math.min(.075,sec*.14):0;
@@ -419,6 +448,8 @@ async function begin(voice){if(active)return;let token=++run;state(true);try{con
  raf=requestAnimationFrame(listen);}
  listen();
  }catch(e){if(token===run)stop(e.message||"開始できませんでした");}}
+$("space").onchange=()=>{$("spaceHelp").hidden=$("space").value==="off";};
+$("space").onchange();
 $("trade").onchange=()=>{$("cueHelp").hidden=$("trade").value!=="listen";};
 $("trade").onchange();
 $("voice").onclick=()=>begin(true);$("manual").onclick=()=>begin(false);$("stop").onclick=()=>stop();$("bassVol").oninput=volumes;$("drumVol").oninput=volumes;
