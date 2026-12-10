@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict");
-const {bassSoloBeat,countBeats,soloLines,soloNotes,makePlan,detectCount,chord}=require("../billies-bounce/session.js");
+const {headFeel,headBeat,bassSoloBeat,countBeats,soloLines,soloNotes,makePlan,detectCount,chord}=require("../billies-bounce/session.js");
 for(let p=2;p<=24;p++)for(let b=1;b<p;b++)for(const trade of [2,4,6]){
  const bars=makePlan(p,b,trade,"root");
  assert.equal(bars.length,12*(2+p+b+trade+1));
@@ -11,6 +11,11 @@ for(let p=2;p<=24;p++)for(let b=1;b<p;b++)for(const trade of [2,4,6]){
  const trades=bars.slice(12*(2+p+b),12*(2+p+b+trade));
  trades.forEach((x,i)=>assert.equal(x.role,Math.floor(i/4)%2?"drumTrade":"pianoTrade"));
  assert.equal(bars.at(-1).resolve,true);
+}
+for(const chorus of [1,2]){
+ const feel=headFeel(chorus,()=>.35);
+ const starts=[0,1,2,3].flatMap(i=>headBeat(feel,i,.58).map(n=>i+n.offset));
+ assert.deepEqual(starts,chorus===1?[0,2,3.58]:[0,1,2,3,3.58]);
 }
 assert.deepEqual(countBeats,[0,2,4,5,6,7]);
 for(const swing of [.58,2/3])for(const line of soloLines){
