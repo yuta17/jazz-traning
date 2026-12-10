@@ -7,7 +7,9 @@ const chords=tune?.chords ?? [
 ["Bb7",46,[0,4,7,10]],["Bdim7",47,[0,3,6,9]],["F7",41,[0,4,7,10]],["Am7♭5 / D7",45,[0,3,6,10]],
 ["Gm7",43,[0,3,7,10]],["C7",48,[0,4,7,10]],["F7 / D7",41,[0,4,7,10]],["Gm7 / C7",43,[0,3,7,10]]];
 const tonic=chords[0], rootNote=tonic[1];
-function chord(bar,beat,resolve=false){
+const themeEight=["Am7 / D7",45,[0,3,7,10]];
+function chord(bar,beat,resolve=false,role){
+ if(!tune && bar===7 && beat<2 && (role==="head" || role==="out"))return themeEight;
  if(resolve&&bar===11)return tonic;
  if(beat>=2 && tune?.secondHalf?.[bar])return tune.secondHalf[bar];
  if(!tune && beat>=2){if(bar===7 || bar===10)return ["D7",50,[0,4,7,10]];if(bar===11)return ["C7",48,[0,4,7,10]];}
@@ -91,7 +93,7 @@ const walks=tune?.walks ?? [
  [[41,43,44,45,46,50,48,42],[41,45,48,47,46,44,43,40],[41,48,51,45,46,41,44,42]],
  [[41,45,48,40,41,43,44,45],[41,43,45,42,41,48,51,47],[41,48,45,40,41,45,48,47]],
  [[46,48,49,50,47,50,44,42],[46,41,44,46,47,44,41,40],[46,50,53,48,47,41,44,42]],
- [[41,43,45,44,45,48,50,42],[41,45,48,46,45,51,50,44],[41,48,45,44,45,43,50,42]],
+ [[41,43,45,44,45,48,50,42],[41,45,48,46,45,52,50,44],[41,48,45,44,45,43,50,42]],
  [[43,45,46,47,48,46,45,42],[43,46,50,49,48,43,45,40],[43,50,53,49,48,52,46,42]],
  [[41,45,50,44,43,46,48,40],[41,48,50,42,43,50,48,42],[41,45,38,42,43,46,40,42]]
 ];
@@ -121,11 +123,11 @@ let style=styles.steady;
 const $=id=>document.getElementById(id),rand=n=>Math.floor(Math.random()*n);
 const labels={head:"THEME IN",piano:"YOUR SOLO",bass:"BASS SOLO",pianoTrade:"YOUR 4 BARS",drumTrade:"DRUM 4 BARS",out:"THEME OUT"};
 let ctx,bassBus,drumBus,noise,stream,analyser,raf,timer,run=0,voices=new Set(),ui=[],active=false;
-const cells=chords.map((c,i)=>{const x=document.createElement("div");x.innerHTML="<small>"+(i+1)+"</small><span>"+c[0]+"</span>";$("chart").append(x);return x;});
+const cells=chords.map((c,i)=>{const x=document.createElement("div");x.innerHTML="<small>"+(i+1)+"</small><span>"+chord(i,0,false,"head")[0]+"</span>";$("chart").append(x);return x;});
 function state(on){active=on;$("respond").disabled=on;$("voice").disabled=on;$("manual").disabled=on;$("stop").disabled=!on;document.querySelectorAll(".controls input,.controls select").forEach(x=>x.disabled=on);}
 function status(title,detail){$("phase").textContent=title;$("detail").textContent=detail;}
 function micOff(){if(raf)cancelAnimationFrame(raf);raf=0;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;analyser=null;}
-function stop(message="停止しました"){run++;micOff();clearInterval(timer);timer=null;voices.forEach(s=>{try{s.stop();}catch{}});voices.clear();ui=[];state(false);cells.forEach((x,i)=>{x.classList.remove("on");x.querySelector("span").textContent=chords[i][0];});document.querySelectorAll(".beats span").forEach(x=>x.classList.remove("on"));status(message,"もう一度開始できます。");}
+function stop(message="停止しました"){run++;micOff();clearInterval(timer);timer=null;voices.forEach(s=>{try{s.stop();}catch{}});voices.clear();ui=[];state(false);cells.forEach((x,i)=>{x.classList.remove("on");x.querySelector("span").textContent=chord(i,0,false,"head")[0];});document.querySelectorAll(".beats span").forEach(x=>x.classList.remove("on"));status(message,"もう一度開始できます。");}
 async function audio(){if(!ctx){const AC=root.AudioContext||root.webkitAudioContext;if(!AC)throw Error("Web Audio非対応のブラウザです。");ctx=new AC();bassBus=ctx.createGain();drumBus=ctx.createGain();const comp=ctx.createDynamicsCompressor();bassBus.connect(comp);drumBus.connect(comp);comp.connect(ctx.destination);noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}await ctx.resume();volumes();}
 function volumes(){if(ctx){bassBus.gain.setTargetAtTime(+$("bassVol").value/100,ctx.currentTime,.025);drumBus.gain.setTargetAtTime(+$("drumVol").value/100,ctx.currentTime,.025);}}
 function track(s,t,d){voices.add(s);s.onended=()=>voices.delete(s);if(s.buffer)s.start(t,Math.random()*s.buffer.duration);else s.start(t);s.stop(t+d);}
@@ -231,7 +233,7 @@ function playHead(t,sec,b,beat,swing,feel,c,following,prev,nextBar){
  return prev;
 }
 function read(){const p=+$("piano").value,b=$("bass").value==="random"?1+rand(Math.max(1,Math.min(3,p-1))):+$("bass").value,trade=+$("trade").value,e=$("ending").value==="random"?(rand(2)?"root":"quarters"):$("ending").value;return {bars:makePlan(p,b,trade,e),ending:e,swing:+$("swing").value};}
-function show(bar,beat,count){const hidden=$("hide").checked;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=!hidden&&bar&&bar.resolve&&i===11?tonic[0]:chords[i][0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":(beatCount(bar)?beatCount(bar)+"ビート · ":"")+bar.chorus+"/"+bar.total+" chorus · "+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=hidden?"session":bar.role==="drumTrade"?"drum":bar.role;}
+function show(bar,beat,count){const hidden=$("hide").checked;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=chord(i,0,!hidden && bar?.resolve,hidden ? "head" : bar?.role ?? "head")[0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":(beatCount(bar)?beatCount(bar)+"ビート · ":"")+bar.chorus+"/"+bar.total+" chorus · "+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=hidden?"session":bar.role==="drumTrade"?"drum":bar.role;}
 const attacks=[];
 function listenToPiano(token){
  const samples=new Float32Array(analyser.fftSize);
@@ -267,8 +269,8 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,
    }
    else if(n===end){bassNote(t,rootNote,sec*1.5);ride(t,.14);kick(t,.12);ui.push({t:t+sec*1.6,done:true});}
    else {
-    const index=Math.floor(n/4),b=bars[index],beat=n%4,c=chord(b.bar,beat,b.resolve),nbar=bars[index+1];
-    const last=beat===3,following=last&&nbar?chord(nbar.bar,0,nbar.resolve):chord(b.bar,(beat+1)%4,b.resolve);
+    const index=Math.floor(n/4),b=bars[index],beat=n%4,c=chord(b.bar,beat,b.resolve,b.role),nbar=bars[index+1];
+    const last=beat===3,following=last&&nbar?chord(nbar.bar,0,nbar.resolve,nbar.role):chord(b.bar,(beat+1)%4,b.resolve,b.role);
     if(beatCount(b)){
       if(beat===0 && b.bar%2===0){
         feel=headFeel(b);

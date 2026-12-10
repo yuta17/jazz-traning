@@ -110,3 +110,15 @@ for(const ending of ["root","quarters"]){
 }
 assert.equal(jam.chord(11,3,true)[0],"C7");
 console.log("C Jam Blues checks passed");
+
+for(const role of ["head","out","piano","bass"]){
+ const theme=role==="head" || role==="out";
+ for(const beat of [0,1]){
+   const [name,,tones]=chord(7,beat,false,role);
+   assert.equal(name,theme?"Am7 / D7":"Am7♭5 / D7");
+   assert.equal(tones[2],theme?7:6);
+   assert.equal(jam.chord(7,beat,false,role)[0],"Em7♭5 / A7");
+ }
+ for(const beat of [2,3])assert.equal(chord(7,beat,false,role)[0],"D7");
+}
+for(let walk=0;walk<3;walk++)assert.notEqual(themeWalk({bar:7},{walk},1,.58)[0].pitch%12,3);
