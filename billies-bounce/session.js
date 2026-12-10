@@ -1,14 +1,15 @@
 /* Original jazz-blues practice accompaniment; no recorded tune or melody. */
-(function(root){
+(function session(root){
 "use strict";
-const chords=[
+const tune=root.sessionTune;
+const chords=tune?.chords ?? [
 ["F7",41,[0,4,7,10]],["Bb7",46,[0,4,7,10]],["F7",41,[0,4,7,10]],["Cm7 / F7",48,[0,3,7,10]],
 ["Bb7",46,[0,4,7,10]],["Bdim7",47,[0,3,6,9]],["F7",41,[0,4,7,10]],["Dm7 / G7",50,[0,3,7,10]],
 ["Gm7",43,[0,3,7,10]],["C7",48,[0,4,7,10]],["F7 / D7",41,[0,4,7,10]],["Gm7 / C7",43,[0,3,7,10]]];
-const F=["F7",41,[0,4,7,10]];
+const tonic=chords[0], rootNote=tonic[1];
 function chord(bar,beat,resolve=false){
- if(resolve&&bar===11)return F;
- if(beat>=2){if(bar===3)return F;if(bar===7)return ["G7",43,[0,4,7,10]];if(bar===10)return ["D7",50,[0,4,7,10]];if(bar===11)return ["C7",48,[0,4,7,10]];}
+ if(resolve&&bar===11)return tonic;
+ if(!tune && beat>=2){if(bar===3)return tonic;if(bar===7)return ["G7",43,[0,4,7,10]];if(bar===10)return ["D7",50,[0,4,7,10]];if(bar===11)return ["C7",48,[0,4,7,10]];}
  return chords[bar];
 }
 function makePlan(piano,bass,trade,ending,random=Math.random){
@@ -37,7 +38,7 @@ const soloLines = [
   [ '0 0s 1 1s 2s 3s 4s 5 5+ 5s 6 6s', '0s 1 1+ 1s 2 3 3s 5 5s 6 6s 7' ],
   [ '0s 1 1s 2s 3 3s 4s 5 5s 6 6+ 6s', '0 1 1+ 1s 2 2s 3s 5 5s 6 6s 7' ]
 ].flat().map(row=>row.split(" "));
-const pitches = [
+const pitches = tune?.pitches ?? [
   [53,55,56,57,60,63,62,58,56,53,50,46],
   [45,48,51,53,55,58,60,58,55,51,50,53],
   [58,56,53,50,53,59,62,65,62,59,56,53],
@@ -63,8 +64,8 @@ function soloNotes(line, bar, beat, swing) {
 function bassSoloBeat(b,beat,line,swing,ending){
   if(b.chorus===b.total && b.bar>=10){
     if(b.bar===11 && ending==="root")
-      return beat===0 ? [{offset:0,pitch:53,length:3.25}] : [];
-    const walk=b.bar===10 ? [53,48,50,52] : [53,48,45,41];
+      return beat===0 ? [{offset:0,pitch:rootNote+12,length:3.25}] : [];
+    const walk=tune ? tune.soloEnding[b.bar-10] : b.bar===10 ? [53,48,50,52] : [53,48,45,41];
     return [{offset:0,pitch:walk[beat],length:.86}];
   }
   return soloNotes(line,b.bar,beat,swing);
@@ -85,7 +86,7 @@ function headBeat(feel,beat,swing){
  return [{offset:0,length:.88}];
 }
 // Two-bar walks. Each pair leads to the next chord from above or below.
-const walks=[
+const walks=tune?.walks ?? [
  [[41,43,44,45,46,50,48,42],[41,45,48,47,46,44,43,40],[41,48,51,45,46,41,44,42]],
  [[41,45,46,47,48,43,41,45],[41,43,45,49,48,46,45,44],[41,48,51,49,48,39,41,47]],
  [[46,48,49,50,47,50,44,42],[46,41,44,46,47,44,41,40],[46,50,53,48,47,41,44,42]],
@@ -107,8 +108,8 @@ function themeWalk(bar,feel,beat,swing){
  return [main,{pitch:grace===pitch?target*2-pitch:grace,offset:swing,length:(1-swing)*.8,amp:.18}];
 }
 const api={themeWalk,beatCount,headFeel,headBeat,bassSoloBeat,countBeats,soloLines,soloNotes,makePlan,detectCount,chord,chords};
-if(typeof module!=="undefined")module.exports=api;
-if(!root.document)return;
+if(typeof module!=="undefined" && !tune)module.exports={...api,forTune:data=>session({sessionTune:data})};
+if(!root.document)return api;
 const band=root.SessionBand;
 const styles={
  soft:{ride:.7,brush:true,fill:.25,space:.68},
@@ -130,7 +131,7 @@ function track(s,t,d){voices.add(s);s.onended=()=>voices.delete(s);if(s.buffer)s
 function osc(t,d,f,amp,bus,type="sine",endFreq=f){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(endFreq,t+d*.8);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(amp,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(bus);track(o,t,d+.01);}
 function hiss(t,d,f,amp,type="highpass",bus=drumBus){const s=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;s.loop=true;filter.type=type;filter.frequency.value=f;s.connect(filter);filter.connect(g);g.connect(bus);g.gain.setValueAtTime(amp,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);track(s,t,d+.01);}
 function bassNote(t,m,d,amp=.27){
- const key=Math.round(m/3)*3;
+ const key=Math.max(36,Math.round(m/3)*3);
  if(band.sound(ctx,bassBus,voices,key,t,amp*1.35,d,2**((m-key)/12)))return;
  const f=440*2**((m-69)/12);
  const level=amp*(.93+Math.random()*.12);
@@ -178,7 +179,7 @@ function playHead(t,sec,b,beat,swing,feel,c,following,prev,nextBar){
  if(b.resolve){
    // Leave the last beat open before the final ensemble hit.
    if(beat===3)return prev;
-   bassNote(t,[41,45,48][beat],sec*.83,.27);
+   bassNote(t,rootNote+[0,4,7][beat],sec*.83,.27);
    if(beat===0)ride(t,.075);
    if(beat===1)hat(t,.07);
    if(beat===2)snare(t,.075);
@@ -229,7 +230,7 @@ function playHead(t,sec,b,beat,swing,feel,c,following,prev,nextBar){
  return prev;
 }
 function read(){const p=+$("piano").value,b=$("bass").value==="random"?1+rand(Math.max(1,Math.min(3,p-1))):+$("bass").value,trade=+$("trade").value,e=$("ending").value==="random"?(rand(2)?"root":"quarters"):$("ending").value;return {bars:makePlan(p,b,trade,e),ending:e,swing:+$("swing").value};}
-function show(bar,beat,count){const hidden=$("hide").checked;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=!hidden&&bar&&bar.resolve&&i===11?"F7":chords[i][0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":(beatCount(bar)?beatCount(bar)+"ビート · ":"")+bar.chorus+"/"+bar.total+" chorus · "+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=hidden?"session":bar.role==="drumTrade"?"drum":bar.role;}
+function show(bar,beat,count){const hidden=$("hide").checked;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=!hidden&&bar&&bar.resolve&&i===11?tonic[0]:chords[i][0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":(beatCount(bar)?beatCount(bar)+"ビート · ":"")+bar.chorus+"/"+bar.total+" chorus · "+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=hidden?"session":bar.role==="drumTrade"?"drum":bar.role;}
 const attacks=[];
 function listenToPiano(token){
  const samples=new Float32Array(analyser.fftSize);
@@ -251,7 +252,7 @@ function listenToPiano(token){
  }
  poll();
 }
-function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,phraseStart=0,feel,answer=[],variant=rand(4);const sec=60/bpm,{bars,ending,swing}=config;const end=bars.length*4;ui=[];status(countIn?"COUNT IN":"READY","演奏開始");
+function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,phraseStart=0,feel,answer=[],variant=rand(4);const sec=60/bpm,{bars,ending,swing}=config;const end=bars.length*4;ui=[];status(countIn?"COUNT IN":"READY","演奏開始");
  const firstWalks=[];
  function tick(){
   while(n<=end&&next<ctx.currentTime+.13){
@@ -263,7 +264,7 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,phrase
        ui.push({t,b:null,beat:countBeats[i]%4,count:["ワーン","ツー","ワン","ツー","スリー","フォー"][i]});
      }
    }
-   else if(n===end){bassNote(t,41,sec*1.5);ride(t,.14);kick(t,.12);ui.push({t:t+sec*1.6,done:true});}
+   else if(n===end){bassNote(t,rootNote,sec*1.5);ride(t,.14);kick(t,.12);ui.push({t:t+sec*1.6,done:true});}
    else {
     const index=Math.floor(n/4),b=bars[index],beat=n%4,c=chord(b.bar,beat,b.resolve),nbar=bars[index+1];
     const last=beat===3,following=last&&nbar?chord(nbar.bar,0,nbar.resolve):chord(b.bar,(beat+1)%4,b.resolve);

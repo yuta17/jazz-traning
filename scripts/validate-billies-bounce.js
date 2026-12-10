@@ -78,3 +78,26 @@ for(const swing of [.58,2/3]){
  }
 }
 console.log("Billie's Bounce session checks passed");
+
+const jam=require("../billies-bounce/session.js").forTune(require("../c-jam-blues/tune.js"));
+const chart="C7 C7 C7 C7 F7 F7 C7 C7 Dm7 G7 C7 C7".split(" ");
+for(let bar=0;bar<12;bar++){
+ for(let beat=0;beat<4;beat++){
+   assert.equal(jam.chord(bar,beat)[0],chart[bar]);
+   for(let walk=0;walk<3;walk++){
+     const notes=jam.themeWalk({bar},{walk,skipAt:7},beat,.58);
+     if(!beat){
+       const [,root,tones]=jam.chord(bar,0);
+       const degree=(notes[0].pitch-root+12)%12;
+       if(bar===0 || chart[bar]!==chart[bar-1])assert.equal(degree,0);
+       else assert.ok(tones.includes(degree));
+     }
+     assert.ok(notes.every(n=>n.pitch>=35 && n.pitch<=66));
+   }
+ }
+}
+for(const ending of ["root","quarters"]){
+ const notes=[0,1,2,3].flatMap(beat=>jam.bassSoloBeat({bar:11,chorus:1,total:1},beat,soloLines[0],.58,ending));
+ assert.equal(notes.at(-1).pitch%12,0);
+}
+console.log("C Jam Blues checks passed");
