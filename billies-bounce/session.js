@@ -46,7 +46,7 @@ function snare(t,a=.10){hiss(t,.12,1550,a,"bandpass");osc(t,.09,185,a*.65,drumBu
 function kick(t,a=.065){osc(t,.14,100,a,drumBus,"sine",45);}
 function near(m,target){while(m-target>6)m-=12;while(target-m>6)m+=12;return Math.max(36,Math.min(64,m));}
 function read(){const p=+$("piano").value,b=$("bass").value==="random"?1+rand(Math.max(1,p-1)):+$("bass").value,trade=+$("trade").value,e=$("ending").value==="random"?(rand(2)?"root":"quarters"):$("ending").value;return {bars:makePlan(p,b,trade,e),ending:e,swing:+$("swing").value};}
-function show(bar,beat,count){const hidden=$("hide").checked;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=bar&&bar.resolve&&i===11?"F7":chords[i][0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":bar.chorus+"/"+bar.total+" chorus · "+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=bar.role==="drumTrade"?"drum":bar.role;}
+function show(bar,beat,count){const hidden=$("hide").checked;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=!hidden&&bar&&bar.resolve&&i===11?"F7":chords[i][0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":bar.chorus+"/"+bar.total+" chorus · "+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=hidden?"session":bar.role==="drumTrade"?"drum":bar.role;}
 function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41;const sec=60/bpm,{bars,ending,swing}=config;const end=bars.length*4;ui=[];status(countIn?"COUNT IN":"READY","演奏開始");
  function tick(){
   while(n<=end&&next<ctx.currentTime+.13){
@@ -61,7 +61,7 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41;const 
     else {ride(t);if(beat%2){hat(t);ride(t+sec*swing,.05);}if(beat===0)kick(t);if(beat===2&&rand(3)===0)snare(t,.07);}
     if(b.role==="piano"||b.role==="out"){let m=beat===0?near(c[1],prev):last?near(following[1]+(rand(2)?1:-1),prev):near(c[1]+c[2][1+rand(3)],prev);if(b.resolve)m=41;bassNote(t,m,sec*.8);prev=m;}
     if(b.role==="bass"){
-     if(b.resolve){if(ending==="root"){if(beat===0)bassNote(t,53,sec*3.25,.32);}else{bassNote(t,[53,48,43,41][beat],sec*.85,.32);}}
+     if(b.resolve){if(ending==="root"){if(beat===0)bassNote(t,53,sec*3.25,.32);}else{bassNote(t,[53,48,45,41][beat],sec*.85,.32);}}
      else{const m=near(c[1]+12+c[2][rand(4)],54);if(beat===0||rand(5)!==0){bassNote(t,m,sec*.56,.31);if(rand(3)!==0)bassNote(t+sec*swing,near(c[1]+12+c[2][rand(4)],m),sec*.29,.23);}}
     }
     ui.push({t,b,beat});
