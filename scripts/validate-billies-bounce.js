@@ -19,7 +19,18 @@ for(let p=2;p<=24;p++)for(let b=1;b<p;b++)for(const trade of [2,4,6]){
    assert.equal(Boolean(x.finalHit),i===22);
  });
 }
-for(const [total,roll,from] of [[2,.99,12],[3,.99,24],[4,0,8],[4,.1,12],[4,.729,12],[4,.73,24],[4,.955,36],[24,.999,36]])
+for(const total of [2,3,4,24]){
+ const counts={};
+ for(let i=0;i<100;i++){
+   const solo=makePlan(total,1,2,"root",()=>(i+.5)/100).filter(b=>b.role==="piano");
+   const start=solo.findIndex(b=>b.walking);
+   counts[start]=(counts[start]||0)+1;
+   assert.ok(solo.slice(start).every(b=>b.walking));
+ }
+ assert.deepEqual(counts,total===2 ? {4:10,8:20,10:10,12:40,16:10,20:10}
+   : {4:10,8:20,10:10,12:35,16:10,20:10,24:5});
+}
+for(const [total,roll,from] of [[2,.99,12],[3,.95,24],[4,0,4],[4,.1,8],[4,.3,10],[4,.4,12],[4,.75,16],[2,.85,20]])
 for(const bar of makePlan(total,1,2,"root",()=>roll)){
  const theme=bar.role==="head" || bar.role==="out";
  const expected=theme ? 4 : bar.role==="piano" ? ((bar.chorus-1)*12+bar.bar<from?2:4) : 0;
