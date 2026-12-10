@@ -1,12 +1,13 @@
 (function(root){
 "use strict";
+const soundPath=typeof document==="undefined" ? "" : new URL("sounds/",document.currentScript.src).href;
 const names=["ride","bell","hat","kick","snare","soft","tom","floor"];
 const buffers=new Map();
 let loading;
 async function load(ctx){
  if(loading)return loading;
  loading=Promise.allSettled([...names,...Array.from({length:11},(_,i)=>36+i*3)].map(async key=>{
-   const response=await fetch("./sounds/"+key+(typeof key==="number"?".mp3":".wav"));
+   const response=await fetch(soundPath+key+(typeof key==="number"?".mp3":".wav"));
    if(!response.ok)throw Error("sample");
    const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
    const wave=buffer.getChannelData(0);
