@@ -62,8 +62,16 @@ function trade(heard,variant,swing){
  phrase.forEach((slot,i)=>add(slot,["snare","soft","tom","snare","floor"][(i+variant)%5],slot%2 ? .16 : .22));
  const answer=calls[(variant+1)%4];
  answer.filter(n=>n<12).forEach((n,i)=>add(16+n,["tom","snare","floor","kick"][(i+variant)%4],.2));
- for(let i=0;i<6;i++)events.push({beat:14+Math.floor(i/3),offset:i%3/3,
-   voice:["snare","soft","tom","floor","kick","ride"][i],level:.13+i*.018});
+ // Two-beat endings with different amounts of space before the reply.
+ const endings=[
+   ["snare","soft","tom","floor","kick","ride"],
+   ["tom",null,"snare","kick",null,null],
+   ["kick",null,"floor",null,null,"snare"],
+   ["snare","tom","floor","ride",null,null]
+ ];
+ endings[variant].forEach((voice,i)=>{
+   if(voice)events.push({beat:14+Math.floor(i/3),offset:i%3/3,voice,level:.13+i*.018});
+ });
  return events;
 }
 const api={load,sound,quote,trade,buffers};
