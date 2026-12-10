@@ -15,7 +15,7 @@ function makePlan(piano,bass,trade,ending){
  if(!Number.isInteger(piano)||piano<2||piano>24||!Number.isInteger(bass)||bass<1||bass>=piano||![2,4,6].includes(trade)||!["root","quarters"].includes(ending))throw Error("ソロの回数を確認してください（ベースはピアノより少なく）。");
  const bars=[];
  const add=(role,n)=>{for(let c=0;c<n;c++)for(let bar=0;bar<12;bar++)bars.push({role:role==="trade"?(Math.floor((c*12+bar)/4)%2?"drumTrade":"pianoTrade"):role,bar,chorus:c+1,total:n,resolve:role==="bass"&&c===n-1&&bar===11||role==="out"&&c===n-1&&bar===11});};
- add("piano",piano);add("bass",bass);add("trade",trade);add("out",1);return bars;
+ add("head",2);add("piano",piano);add("bass",bass);add("trade",trade);add("out",1);return bars;
 }
 function detectCount(times){
  if(times.length<6)return null;
@@ -23,11 +23,29 @@ function detectCount(times){
  if(fast<60/220||fast>1||!d.slice(2).every(v=>Math.abs(v-fast)<fast*.30)||!d.slice(0,2).every(v=>Math.abs(v-2*fast)<fast*.6))return null;
  return {bpm:60/fast,downbeat:t[5]+fast};
 }
-const api={makePlan,detectCount,chord,chords};
+const countBeats = [0, 2, 4, 5, 6, 7];
+// Each pair is a swung eighth-note slot and a chord-tone index.
+// The second bar answers the first, leaving room at the end.
+const soloLines = [
+  [[0,0],[3,1],[4,2],[5,3],[7,2], [8,1],[11,2],[12,0]],
+  [[1,2],[2,3],[3,2],[5,1],[6,0], [9,0],[10,1],[11,2],[13,3]],
+  [[0,3],[2,2],[3,1],[5,0], [8,0],[9,1],[11,2],[12,3],[13,2]],
+  [[1,0],[3,1],[4,2],[6,3],[7,2], [9,1],[10,0],[13,2],[14,0]]
+];
+function soloNotes(line, bar, beat, swing) {
+  const slot = (bar % 2 * 4 + beat) * 2;
+  const time = n => Math.floor(n / 2) + (n % 2) * swing;
+  return line.flatMap(([n, degree], i) => {
+    if (n < slot || n >= slot + 2) return [];
+    const gap = time(line[i+1]?.[0] ?? 16) - time(n);
+    return [{offset:time(n)-time(slot), degree, length:Math.min(1.22, gap*.91)}];
+  });
+}
+const api={countBeats,soloLines,soloNotes,makePlan,detectCount,chord,chords};
 if(typeof module!=="undefined")module.exports=api;
 if(!root.document)return;
 const $=id=>document.getElementById(id),rand=n=>Math.floor(Math.random()*n);
-const labels={piano:"YOUR SOLO",bass:"BASS SOLO",pianoTrade:"YOUR 4 BARS",drumTrade:"DRUM 4 BARS",out:"THEME OUT"};
+const labels={head:"THEME IN",piano:"YOUR SOLO",bass:"BASS SOLO",pianoTrade:"YOUR 4 BARS",drumTrade:"DRUM 4 BARS",out:"THEME OUT"};
 let ctx,bassBus,drumBus,noise,stream,analyser,raf,timer,run=0,voices=new Set(),ui=[],active=false;
 const cells=chords.map((c,i)=>{const x=document.createElement("div");x.innerHTML="<small>"+(i+1)+"</small><span>"+c[0]+"</span>";$("chart").append(x);return x;});
 function state(on){active=on;$("voice").disabled=on;$("manual").disabled=on;$("stop").disabled=!on;document.querySelectorAll(".controls input,.controls select").forEach(x=>x.disabled=on);}
@@ -36,22 +54,48 @@ function micOff(){if(raf)cancelAnimationFrame(raf);raf=0;if(stream)stream.getTra
 function stop(message="停止しました"){run++;micOff();clearInterval(timer);timer=null;voices.forEach(s=>{try{s.stop();}catch{}});voices.clear();ui=[];state(false);cells.forEach((x,i)=>{x.classList.remove("on");x.querySelector("span").textContent=chords[i][0];});document.querySelectorAll(".beats span").forEach(x=>x.classList.remove("on"));status(message,"もう一度開始できます。");}
 async function audio(){if(!ctx){const AC=root.AudioContext||root.webkitAudioContext;if(!AC)throw Error("Web Audio非対応のブラウザです。");ctx=new AC();bassBus=ctx.createGain();drumBus=ctx.createGain();const comp=ctx.createDynamicsCompressor();bassBus.connect(comp);drumBus.connect(comp);comp.connect(ctx.destination);noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}await ctx.resume();volumes();}
 function volumes(){if(ctx){bassBus.gain.setTargetAtTime(+$("bassVol").value/100,ctx.currentTime,.025);drumBus.gain.setTargetAtTime(+$("drumVol").value/100,ctx.currentTime,.025);}}
-function track(s,t,d){voices.add(s);s.onended=()=>voices.delete(s);s.start(t);s.stop(t+d);}
+function track(s,t,d){voices.add(s);s.onended=()=>voices.delete(s);if(s.buffer)s.start(t,Math.random()*s.buffer.duration);else s.start(t);s.stop(t+d);}
 function osc(t,d,f,amp,bus,type="sine",endFreq=f){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(endFreq,t+d*.8);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(amp,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(bus);track(o,t,d+.01);}
-function hiss(t,d,f,amp,type="highpass"){const s=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;filter.type=type;filter.frequency.value=f;s.connect(filter);filter.connect(g);g.connect(drumBus);g.gain.setValueAtTime(amp,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);track(s,t,d+.01);}
-function bassNote(t,m,d,amp=.27){const f=440*2**((m-69)/12);osc(t,d,f,amp,bassBus,"triangle");osc(t,Math.min(d,.13),f*2,amp*.22,bassBus);}
-function ride(t,a=.07){hiss(t,.20,6200,a);osc(t,.15,3431,a*.12,drumBus);}
+function hiss(t,d,f,amp,type="highpass",bus=drumBus){const s=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;s.loop=true;filter.type=type;filter.frequency.value=f;s.connect(filter);filter.connect(g);g.connect(bus);g.gain.setValueAtTime(amp,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);track(s,t,d+.01);}
+function bassNote(t,m,d,amp=.27){
+ const f=440*2**((m-69)/12);
+ const level=amp*(.93+Math.random()*.12);
+ // A plucked string loses upper partials faster than its fundamental.
+ [1,.65,.33,.17,.09,.045].forEach((weight,i)=>{
+   const o=ctx.createOscillator(),g=ctx.createGain();
+   const hz=f*(i+1)*(1+.00015*i*i);
+   o.frequency.setValueAtTime(hz*1.015,t);
+   o.frequency.exponentialRampToValueAtTime(hz,t+.04);
+   g.gain.setValueAtTime(0,t);
+   g.gain.linearRampToValueAtTime(level*weight,t+.008);
+   g.gain.exponentialRampToValueAtTime(level*weight*Math.exp(-d*(2.4+i*2)),t+d);
+   g.gain.exponentialRampToValueAtTime(.00001,t+d+.045);
+   o.connect(g);g.connect(bassBus);track(o,t,d+.05);
+ });
+ hiss(t,.045,1150,level*.19,"bandpass",bassBus);
+}
+function ride(t,a=.07){
+ const v=a*(.85+Math.random()*.3);
+ hiss(t,.55,5700,v*.68);
+ [2311,3431,4679,6193,8237].forEach((f,i)=>osc(t,.65-i*.08,f,v*.065,drumBus));
+}
 function hat(t,a=.08){hiss(t,.055,7800,a);}
-function snare(t,a=.10){hiss(t,.12,1550,a,"bandpass");osc(t,.09,185,a*.65,drumBus,"triangle");}
+function snare(t,a=.10){hiss(t,.22,2100,a,"bandpass");hiss(t,.13,4900,a*.55);osc(t,.09,185,a*.65,drumBus,"triangle");}
 function kick(t,a=.065){osc(t,.14,100,a,drumBus,"sine",45);}
 function near(m,target){while(m-target>6)m-=12;while(target-m>6)m+=12;return Math.max(36,Math.min(64,m));}
 function read(){const p=+$("piano").value,b=$("bass").value==="random"?1+rand(Math.max(1,p-1)):+$("bass").value,trade=+$("trade").value,e=$("ending").value==="random"?(rand(2)?"root":"quarters"):$("ending").value;return {bars:makePlan(p,b,trade,e),ending:e,swing:+$("swing").value};}
 function show(bar,beat,count){const hidden=$("hide").checked;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=!hidden&&bar&&bar.resolve&&i===11?"F7":chords[i][0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":bar.chorus+"/"+bar.total+" chorus · "+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=hidden?"session":bar.role==="drumTrade"?"drum":bar.role;}
-function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41;const sec=60/bpm,{bars,ending,swing}=config;const end=bars.length*4;ui=[];status(countIn?"COUNT IN":"READY","演奏開始");
+function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,line,soloPitch=53;const sec=60/bpm,{bars,ending,swing}=config;const end=bars.length*4;ui=[];status(countIn?"COUNT IN":"READY","演奏開始");
  function tick(){
   while(n<=end&&next<ctx.currentTime+.13){
    const t=next;
-   if(n<0){hat(t,.10);ui.push({t,b:null,beat:(n+countIn)%4,count:n+countIn+1});}
+   if(n<0){
+     const i=countBeats.indexOf(n+countIn);
+     if(i>=0){
+       if(i<2)ride(t,.11);else hat(t,.11);
+       ui.push({t,b:null,beat:countBeats[i]%4,count:["ワーン","ツー","ワン","ツー","スリー","フォー"][i]});
+     }
+   }
    else if(n===end){bassNote(t,41,sec*1.5);ride(t,.14);kick(t,.12);ui.push({t:t+sec*1.6,done:true});}
    else {
     const index=Math.floor(n/4),b=bars[index],beat=n%4,c=chord(b.bar,beat,b.resolve),nbar=bars[index+1];
@@ -59,10 +103,18 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41;const 
     if(b.role==="drumTrade"){ride(t,.11);kick(t,.09);snare(t,.13);if((b.bar%4+beat)%2===0)snare(t+sec*swing,.15);if(last)hat(t+sec*swing,.13);}
     else if(b.role==="pianoTrade"){ride(t,.045);if(beat%2)hat(t,.05);}
     else {ride(t);if(beat%2){hat(t);ride(t+sec*swing,.05);}if(beat===0)kick(t);if(beat===2&&rand(3)===0)snare(t,.07);}
-    if(b.role==="piano"||b.role==="out"){let m=beat===0?near(c[1],prev):last?near(following[1]+(rand(2)?1:-1),prev):near(c[1]+c[2][1+rand(3)],prev);if(b.resolve)m=41;bassNote(t,m,sec*.8);prev=m;}
+    if(b.role==="head"||b.role==="piano"||b.role==="out"){let m=beat===0?near(c[1],prev):last?near(following[1]+(rand(2)?1:-1),prev):near(c[1]+c[2][1+rand(3)],prev);if(b.resolve)m=41;bassNote(t,m,sec*.8);prev=m;}
     if(b.role==="bass"){
      if(b.resolve){if(ending==="root"){if(beat===0)bassNote(t,53,sec*3.25,.32);}else{bassNote(t,[53,48,45,41][beat],sec*.85,.32);}}
-     else{const m=near(c[1]+12+c[2][rand(4)],54);if(beat===0||rand(5)!==0){bassNote(t,m,sec*.56,.31);if(rand(3)!==0)bassNote(t+sec*swing,near(c[1]+12+c[2][rand(4)],m),sec*.29,.23);}}
+     else{
+       if(b.bar%2===0 && beat===0)line=soloLines[rand(soloLines.length)];
+       for(const note of soloNotes(line,b.bar,beat,swing)){
+         soloPitch=near(c[1]+c[2][note.degree],soloPitch);
+         if(soloPitch<43)soloPitch+=12;
+         if(soloPitch>62)soloPitch-=12;
+         bassNote(t+sec*note.offset,soloPitch,sec*note.length,note.offset ? .26 : .32);
+       }
+     }
     }
     ui.push({t,b,beat});
    }
@@ -73,14 +125,14 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41;const 
  timer=setInterval(tick,25);tick();
 }
 async function begin(voice){if(active)return;let token=++run;state(true);try{const config=read();let bpm=+$("bpm").value;if(!Number.isFinite(bpm)||bpm<60||bpm>220)throw Error("BPMは60〜220で設定してください。");await audio();if(token!==run)return;
- if(!voice){play(config,bpm,ctx.currentTime+.12,4);return;}
+ if(!voice){play(config,bpm,ctx.currentTime+.12,8);return;}
  if(!navigator.mediaDevices?.getUserMedia)throw Error("マイクにはHTTPSまたはlocalhostが必要です。");
  status("LISTENING","マイクを許可してください。");
  const incoming=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});if(token!==run){incoming.getTracks().forEach(t=>t.stop());return;}stream=incoming;
- analyser=ctx.createAnalyser();analyser.fftSize=512;ctx.createMediaStreamSource(stream).connect(analyser);const data=new Float32Array(analyser.fftSize);let times=[],last=-10,armed=true,base=.005;const waitStart=ctx.currentTime;
+ analyser=ctx.createAnalyser();analyser.fftSize=512;ctx.createMediaStreamSource(stream).connect(analyser);const data=new Float32Array(analyser.fftSize);let quietSince=null,times=[],last=-10,armed=true,base=.005;const waitStart=ctx.currentTime;
  function listen(){if(token!==run)return;const now=ctx.currentTime;if(now-waitStart>45){stop("掛け声の待機時間が終了しました");return;}
  analyser.getFloatTimeDomainData(data);let rms=0;for(const x of data)rms+=x*x;rms=Math.sqrt(rms/data.length);const threshold=Math.max(.009,base*3)*(.45+1.1*(1-(+$("sensitivity").value/100)));
- if(rms<threshold*.65){armed=true;base=base*.98+rms*.02;}
+ if(rms<threshold*.65){quietSince??=now;if(now-quietSince>.045)armed=true;base=base*.98+rms*.02;}else quietSince=null;
  if(armed&&rms>threshold&&now-last>.20){armed=false;if(now-last>2.3)times=[];last=now;times.push(now);times=times.slice(-6);const match=detectCount(times);
  if(match){micOff();$("bpm").value=Math.round(match.bpm);play(config,match.bpm,Math.max(ctx.currentTime+.06,match.downbeat),0);return;}
  status("LISTENING","掛け声を検出："+times.length+" / 6（2拍・2拍・1拍・1拍・1拍）");}
