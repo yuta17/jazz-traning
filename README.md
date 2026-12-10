@@ -41,6 +41,7 @@ python3 -m http.server 4173
 ## 検証
 
 ```bash
+node scripts/validate-billies-bounce.js
 node scripts/validate-blues.js
 node scripts/validate-training-settings.js
 node scripts/validate-theory.js
