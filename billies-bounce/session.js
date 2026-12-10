@@ -11,11 +11,14 @@ function chord(bar,beat,resolve=false){
  if(beat>=2){if(bar===3)return F;if(bar===7)return ["G7",43,[0,4,7,10]];if(bar===10)return ["D7",50,[0,4,7,10]];if(bar===11)return ["C7",48,[0,4,7,10]];}
  return chords[bar];
 }
-function makePlan(piano,bass,trade,ending){
+function makePlan(piano,bass,trade,ending,random=Math.random){
  if(!Number.isInteger(piano)||piano<2||piano>24||!Number.isInteger(bass)||bass<1||bass>=piano||![2,4,6].includes(trade)||!["root","quarters"].includes(ending))throw Error("ソロの回数を確認してください（ベースはピアノより少なく）。");
  const bars=[];
  const add=(role,n)=>{for(let c=0;c<n;c++)for(let bar=0;bar<12;bar++)bars.push({role:role==="trade"?(Math.floor((c*12+bar)/4)%2?"drumTrade":"pianoTrade"):role,bar,chorus:c+1,total:n,resolve:role==="bass"&&c===n-1&&bar===11||role==="out"&&c===n-1&&bar===11});};
- add("head",2);add("piano",piano);add("bass",bass);add("trade",trade);add("out",2);return bars;
+ add("head",2);add("piano",piano);add("bass",bass);add("trade",trade);add("out",2);
+ const walkingFrom=2+Math.floor(random()*(piano-1));
+ for(const b of bars)if(b.role==="piano")b.walking=b.chorus>=walkingFrom;
+ return bars;
 }
 function detectCount(times){
  if(times.length<6)return null;
@@ -64,8 +67,8 @@ function bassSoloBeat(b,beat,line,swing,ending){
   return soloNotes(line,b.bar,beat,swing);
 }
 function beatCount(bar){
- if(bar.role==="piano")return 4;
- if(bar.role==="head" || bar.role==="out")return bar.chorus===1 ? 2 : 4;
+ if(bar.role==="piano")return bar.walking ? 4 : 2;
+ if(bar.role==="head" || bar.role==="out")return 2;
  return 0;
 }
 // Keep the pulse stable. Vary the line and the drummer independently.
@@ -161,7 +164,8 @@ function playHead(t,sec,b,beat,swing,feel,c,following,prev){
  for(const note of headBeat(feel,beat,swing)){
    let pitch=c[1];
    const change=beat===2 && chord(b.bar,0)[1]!==c[1];
-   if(feel.two){
+   if(b.resolve)pitch=41;
+   else if(feel.two){
      if(beat===2 && !change)pitch+=c[2][[2,2,1,0][feel.line]];
    }else if(note.offset || (beat===3 && feel.line!==3)){
      pitch=following[1]+[1,-1,-1,1][feel.line];
@@ -169,7 +173,7 @@ function playHead(t,sec,b,beat,swing,feel,c,following,prev){
      const degrees=[[0,1,2,3],[0,2,1,0],[0,3,2,1],[0,1,2,2]];
      pitch+=c[2][degrees[feel.line][beat]];
    }
-   prev=near(pitch,Math.max(42,prev));
+   prev=b.resolve ? 41 : near(pitch,Math.max(42,prev));
    if(prev>52)prev-=12;
    const onset=down?t:t+sec*note.offset+jitter();
    bassNote(onset,prev,sec*note.length*(style.space+Math.random()*.045),note.offset ? .19 : beat===0 ? .29 : .245);
@@ -214,7 +218,7 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,phrase
    else {
     const index=Math.floor(n/4),b=bars[index],beat=n%4,c=chord(b.bar,beat,b.resolve),nbar=bars[index+1];
     const last=beat===3,following=last&&nbar?chord(nbar.bar,0,nbar.resolve):chord(b.bar,(beat+1)%4,b.resolve);
-    if(beatCount(b) && !b.resolve){
+    if(beatCount(b)){
       if(beat===0 && b.bar%2===0)feel=headFeel(b);
       prev=playHead(t,sec,b,beat,swing,feel,c,following,prev);
     }
@@ -234,7 +238,7 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,phrase
     }
     else if(b.role==="pianoTrade"){ride(t,.045);if(beat%2)hat(t,.05);}
     else {ride(t);if(beat%2){hat(t);ride(t+sec*swing,.05);}if(beat===0)kick(t);if(beat===2&&rand(3)===0)snare(t,.07);}
-    if(b.role==="out" && b.resolve)bassNote(t,41,sec*.8);
+
     if(b.role==="bass"){
      if(b.bar===0 && beat===0)phraseStart=rand(soloLines.length);
      const line=soloLines[(phraseStart+Math.floor(b.bar/2))%soloLines.length];
