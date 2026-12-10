@@ -16,10 +16,19 @@ function chord(bar,beat,resolve=false,role){
  return chords[bar];
 }
 function makePlan(piano,bass,trade,ending,random=Math.random){
+ const byEar=trade==="listen";
+ if(byEar)trade=2+2*Math.floor(random()*3);
  if(!Number.isInteger(piano)||piano<2||piano>24||!Number.isInteger(bass)||bass<1||bass>=piano||![2,4,6].includes(trade)||!["root","quarters"].includes(ending))throw Error("ソロの回数を確認してください（ベースはピアノより少なく）。");
  const bars=[];
  const add=(role,n)=>{for(let c=0;c<n;c++)for(let bar=0;bar<12;bar++)bars.push({role:role==="trade"?(Math.floor((c*12+bar)/4)%2?"drumTrade":"pianoTrade"):role,bar,chorus:c+1,total:n,resolve:role==="bass"&&c===n-1&&bar===11});};
  add("head",2);add("piano",piano);add("bass",bass);add("trade",trade);add("out",2);
+ if(byEar){
+   for(const b of bars){
+     if(b.role!=="pianoTrade" && b.role!=="drumTrade")continue;
+     b.byEar=true;
+     if(b.role==="drumTrade" && b.bar>=8)b.cue=b.chorus===trade?"return":"continue";
+   }
+ }
  // The last chorus ends on the downbeat of bar 11, without a turnaround.
  bars.pop();
  bars[bars.length-1].finalHit=true;
@@ -142,7 +151,7 @@ const $=id=>document.getElementById(id),rand=n=>Math.floor(Math.random()*n);
 const labels={head:"THEME IN",piano:"YOUR SOLO",bass:"BASS SOLO",pianoTrade:"YOUR 4 BARS",drumTrade:"DRUM 4 BARS",out:"THEME OUT"};
 let ctx,bassBus,drumBus,noise,stream,analyser,raf,timer,run=0,voices=new Set(),ui=[],active=false;
 const cells=chords.map((c,i)=>{const x=document.createElement("div");x.innerHTML="<small>"+(i+1)+"</small><span>"+chord(i,0,false,"head")[0]+"</span>";$("chart").append(x);return x;});
-function state(on){active=on;$("respond").disabled=on;$("voice").disabled=on;$("manual").disabled=on;$("stop").disabled=!on;document.querySelectorAll(".controls input,.controls select").forEach(x=>x.disabled=on);}
+function state(on){active=on;$("respond").disabled=on;$("directTrade").disabled=on;$("voice").disabled=on;$("manual").disabled=on;$("stop").disabled=!on;document.querySelectorAll(".controls input,.controls select").forEach(x=>x.disabled=on);}
 function status(title,detail){$("phase").textContent=title;$("detail").textContent=detail;}
 function micOff(){if(raf)cancelAnimationFrame(raf);raf=0;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;analyser=null;}
 function stop(message="停止しました"){run++;micOff();clearInterval(timer);timer=null;voices.forEach(s=>{try{s.stop();}catch{}});voices.clear();ui=[];state(false);cells.forEach((x,i)=>{x.classList.remove("on");x.querySelector("span").textContent=chord(i,0,false,"head")[0];});document.querySelectorAll(".beats span").forEach(x=>x.classList.remove("on"));status(message,"もう一度開始できます。");}
@@ -257,8 +266,16 @@ function playHead(t,sec,b,beat,swing,feel,c,following,prev,nextBar){
  }
  return prev;
 }
-function read(){const p=+$("piano").value,b=$("bass").value==="random"?1+rand(Math.max(1,Math.min(3,p-1))):+$("bass").value,trade=+$("trade").value,e=$("ending").value==="random"?(rand(2)?"root":"quarters"):$("ending").value;return {bars:makePlan(p,b,trade,e),ending:e,swing:+$("swing").value};}
-function show(bar,beat,count){const hidden=$("hide").checked;const closing=!hidden && bar?.role==="out" && bar.chorus===bar.total;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=closing && i>=10 ? (i===10?tonic[0]:"—") : chord(i,0,!hidden && bar?.resolve,hidden ? "head" : bar?.role ?? "head")[0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":bar.finalHit?"2/2 chorus · 11小節目 1拍目 · "+tonic[0]:(beatCount(bar)?beatCount(bar)+"ビート · ":"")+bar.chorus+"/"+bar.total+" chorus · "+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=hidden?"session":bar.role==="drumTrade"?"drum":bar.role;}
+function read(){
+ const p=+$("piano").value;
+ const b=$("bass").value==="random"?1+rand(Math.max(1,Math.min(3,p-1))):+$("bass").value;
+ const trade=$("trade").value;
+ const ending=$("ending").value==="random"?(rand(2)?"root":"quarters"):$("ending").value;
+ const direct=$("directTrade").checked;
+ const bars=makePlan(direct?2:p,direct?1:b,trade==="listen"?trade:+trade,ending);
+ return {bars:direct?bars.slice(bars.findIndex(x=>x.role==="pianoTrade")):bars,ending,swing:+$("swing").value};
+}
+function show(bar,beat,count){const hidden=$("hide").checked;const closing=!hidden && bar?.role==="out" && bar.chorus===bar.total;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=closing && i>=10 ? (i===10?tonic[0]:"—") : chord(i,0,!hidden && bar?.resolve,hidden ? "head" : bar?.role ?? "head")[0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":bar.finalHit?"2/2 chorus · 11小節目 1拍目 · "+tonic[0]:(beatCount(bar)?beatCount(bar)+"ビート · ":"")+(bar.byEar?"":bar.chorus+"/"+bar.total+" chorus · ")+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=hidden?"session":bar.role==="drumTrade"?"drum":bar.role;}
 const attacks=[];
 function listenToPiano(token){
  const samples=new Float32Array(analyser.fftSize);
@@ -329,9 +346,9 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,
       if(local===0){
         variant=(variant+1+rand(3))%4;
         const heard=$("respond").checked?band.quote(attacks,t-16*sec,sec,swing):[];
-        answer=band.trade(heard,variant,swing);
+        answer=band.trade(heard,variant,swing,b.cue);
       }
-      if(beat%2)hat(t,.05);
+      if(beat%2 && !(b.cue==="return" && local>=12))hat(t,.05);
       for(const hit of answer.filter(x=>x.beat===local)){
         const at=t+sec*hit.offset;
         if(!band.sound(ctx,drumBus,voices,hit.voice,at,hit.level,0,.98+Math.random()*.04))
@@ -363,7 +380,12 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,
    }
    n++;next+=sec;
   }
-  while(ui.length&&ui[0].t<=ctx.currentTime){const item=ui.shift();if(item.done){stop("SESSION COMPLETE");return;}show(item.b,item.beat,item.count);}
+  while(ui.length&&ui[0].t<=ctx.currentTime){const item=ui.shift();if(item.done){
+    stop("SESSION COMPLETE");
+    const rounds=bars.filter(x=>x.cue && x.bar===11);
+    if(rounds.length)$("detail").textContent=rounds.map(x=>x.chorus+"周目："+(x.cue==="return"?"テーマへ":"続行")).join("　");
+    return;
+   }show(item.b,item.beat,item.count);}
  }
  timer=setInterval(tick,25);tick();
 }
@@ -391,6 +413,8 @@ async function begin(voice){if(active)return;let token=++run;state(true);try{con
  raf=requestAnimationFrame(listen);}
  listen();
  }catch(e){if(token===run)stop(e.message||"開始できませんでした");}}
+$("trade").onchange=()=>{$("cueHelp").hidden=$("trade").value!=="listen";};
+$("trade").onchange();
 $("voice").onclick=()=>begin(true);$("manual").onclick=()=>begin(false);$("stop").onclick=()=>stop();$("bassVol").oninput=volumes;$("drumVol").oninput=volumes;
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&active)stop("画面が非表示になったため停止");});
 root.addEventListener("pagehide",()=>{if(active)stop();});

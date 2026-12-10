@@ -7,8 +7,8 @@
 <style>
 .session{max-width:800px;margin:auto;padding:18px;background:var(--surface);min-height:100vh}.session h1{margin:16px 0 4px}.sub{color:var(--muted)}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin:20px 0}.controls label{display:grid;gap:6px;font-weight:600}.controls input,.controls select{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{border:0;border-radius:8px;padding:12px 16px;background:var(--primary);color:white;font-weight:bold;cursor:pointer}.actions button:disabled{opacity:.45;cursor:default}.actions #stop{background:#454952}.stage{margin:20px 0;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}#phase{font-size:clamp(24px,6vw,42px);font-weight:800;margin:6px 0}.beats{display:flex;gap:8px;margin:12px 0}.beats span{width:24px;height:24px;border-radius:50%;background:var(--line)}.beats .on{background:var(--primary)}.chart{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.chart div{padding:10px 4px;text-align:center;border:1px solid var(--line);border-radius:6px;font-weight:bold}.chart small{display:block;font-weight:normal;color:var(--muted)}.chart .on{background:var(--primary);color:white}.chart .on small{color:white}.levels{display:flex;flex-wrap:wrap;gap:18px;margin:16px 0}.levels label{display:grid;gap:4px}.note{line-height:1.7;color:var(--muted);font-size:.9rem}.toggle{display:block;margin:10px 0}.stage[data-role="drum"]{border-color:var(--accent)} 
 </style>
-<script defer src="./band.js?v=3"></script>
-<script defer src="./session.js?v=19"></script>
+<script defer src="./band.js?v=4"></script>
+<script defer src="./session.js?v=20"></script>
 </head>
 <body><main class="session">
 <nav><a href="../">← ホーム</a></nav>
@@ -17,11 +17,13 @@
 <label>テンポ（BPM）<input id="bpm" type="number" min="60" max="220" value="120"></label>
 <label>ピアノソロ（コーラス）<input id="piano" type="number" min="2" max="24" value="4"></label>
 <label>ベースソロ<select id="bass"><option value="random">ランダム（1〜3周・ピアノ未満）</option><option value="1">1コーラス</option><option value="2">2コーラス</option><option value="3">3コーラス</option></select></label>
-<label>4バース（コーラス）<select id="trade"><option value="2">2コーラス</option><option value="4">4コーラス</option><option value="6">6コーラス</option></select></label>
+<label>4バース<select id="trade"><option value="listen">ドラムを聴いて判断</option><option value="2">2コーラス</option><option value="4">4コーラス</option><option value="6">6コーラス</option></select></label>
 <label>ベースソロの終わり方<select id="ending"><option value="random">ランダム</option><option value="root">Fに着地して伸ばす</option><option value="quarters">4分音符でFに着地</option></select></label>
 <label>伴奏の雰囲気<select id="style"><option value="random">毎回変える</option><option value="soft">控えめ・ブラシ中心</option><option value="steady">スタンダード</option><option value="push">力強く・フィル多め</option></select></label>
 <label>スウィング感<select id="swing"><option value=".6667">3連系</option><option value=".58">浅め</option></select></label>
 </div>
+<label class="toggle"><input type="checkbox" id="directTrade"> 4バースから練習する（ピアノ先行）</label>
+<p class="note" id="cueHelp">2周ごとの最後の4小節が合図です。ドラムが最後まで畳みかけたら、次もピアノで4小節。最後の小節の頭で決めて間が空いたら、次の1拍目からテーマに戻ります。</p>
 <label class="toggle"><input type="checkbox" id="respond"> 4バースでピアノのリズムをドラムが拾う</label>
 <p class="note">ヘッドホン推奨。オンにすると演奏終了までマイクを使い、打鍵のタイミングを端末内で検出します。音声の録音・送信はありません。</p>
 <div class="actions"><button id="voice">掛け声で開始</button><button id="manual">カウントインで開始</button><button id="stop" disabled>停止</button></div>
