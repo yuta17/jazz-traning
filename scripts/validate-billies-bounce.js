@@ -156,3 +156,22 @@ for(const song of [require("../billies-bounce/session.js"),jam]){
    }
  }
 }
+
+for(const song of [require("../billies-bounce/session.js"),jam]){
+ for(const [roll,rounds] of [[0,1],[.5,2],[.99,3]]){
+   const bars=song.makePlan(4,1,"listen","root",()=>roll);
+   const cues=bars.filter(b=>b.cue && b.bar===11);
+   assert.equal(cues.length,rounds);
+   cues.forEach((b,i)=>{
+     assert.equal(b.chorus,2*(i+1));
+     const next=bars[bars.indexOf(b)+1];
+     assert.equal(next.bar,0);
+     assert.equal(next.role,b.cue==="return"?"out":"pianoTrade");
+   });
+ }
+}
+for(let variant=0;variant<4;variant++){
+ const last=cue=>Math.max(...trade([],variant,.58,cue).map(x=>x.beat+x.offset));
+ assert.equal(last("return"),12);
+ assert.ok(last("continue")>15.5);
+}

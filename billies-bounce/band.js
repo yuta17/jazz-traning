@@ -54,13 +54,21 @@ const calls=[
  [0,3,4,7,8,9,11,14],[1,2,3,5,6,10,11,13,15],
  [0,2,5,7,9,10,12,13],[0,1,3,6,7,8,11,12,15]
 ];
-function trade(heard,variant,swing){
+function trade(heard,variant,swing,cue){
  const phrase=heard.length>=3?heard:calls[variant];
  const events=[];
  function add(slot,voice,level){
    events.push({beat:Math.floor(slot/2),offset:slot%2?swing:0,voice,level});
  }
  phrase.forEach((slot,i)=>add(slot,["snare","soft","tom","snare","floor"][(i+variant)%5],slot%2 ? .16 : .22));
+ // Preserve the two-bar quote, then either push forward or leave a breath.
+ if(cue==="return"){
+   const finish=[[16,19,20,23,24],[16,18,21,23,24],[17,19,22,24],[16,19,21,24]];
+   finish[variant].forEach((slot,i)=>add(slot,["snare","tom","floor"][i%3],.19-i*.02));
+   add(24,"ride",.21);
+   add(24,"kick",.18);
+   return events;
+ }
  const answer=calls[(variant+1)%4];
  answer.filter(n=>n<12).forEach((n,i)=>add(16+n,["tom","snare","floor","kick"][(i+variant)%4],.2));
  // Two-beat endings with different amounts of space before the reply.
@@ -70,6 +78,13 @@ function trade(heard,variant,swing){
    ["kick",null,"floor",null,null,"snare"],
    ["snare","tom","floor","ride",null,null]
  ];
+ if(cue==="continue"){
+   for(let i=0;i<6;i++){
+     const voice=["snare","tom","soft","snare","floor","kick"][(i+variant)%6];
+     events.push({beat:14+Math.floor(i/3),offset:i%3/3,voice,level:.14+i*.02});
+   }
+   return events;
+ }
  endings[variant].forEach((voice,i)=>{
    if(voice)events.push({beat:14+Math.floor(i/3),offset:i%3/3,voice,level:.13+i*.018});
  });
