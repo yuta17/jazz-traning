@@ -24,24 +24,46 @@ function detectCount(times){
  return {bpm:60/fast,downbeat:t[5]+fast};
 }
 const countBeats = [0, 2, 4, 5, 6, 7];
-// Each pair is a swung eighth-note slot and a chord-tone index.
-// The second bar answers the first, leaving room at the end.
+// Two-bar phrases in F. Each pitch row follows the changes for that pair.
+// Slots divide a beat into thirds. "s" marks a movable swung upbeat.
 const soloLines = [
-  [[0,0],[3,1],[4,2],[5,3],[7,2], [8,1],[11,2],[12,0]],
-  [[1,2],[2,3],[3,2],[5,1],[6,0], [9,0],[10,1],[11,2],[13,3]],
-  [[0,3],[2,2],[3,1],[5,0], [8,0],[9,1],[11,2],[12,3],[13,2]],
-  [[1,0],[3,1],[4,2],[6,3],[7,2], [9,1],[10,0],[13,2],[14,0]]
+  [ '0s 1 1s 2 2s 3 3s 5 5s 6 6s 7', '0 0s 1 2 2+ 2s 3s 4s 5 5s 6 7s' ],
+  [ '0 0s 1 1s 2s 3s 4s 5 5+ 5s 6 6s', '0s 1 1+ 1s 2 3 3s 5 5s 6 6s 7' ],
+  [ '0s 1 1s 2s 3 3s 4s 5 5s 6 6+ 6s', '0 1 1+ 1s 2 2s 3s 5 5s 6 6s 7' ]
+].flat().map(row=>row.split(" "));
+const pitches = [
+  [53,55,56,57,60,63,62,58,56,53,50,46],
+  [45,48,51,53,55,58,60,58,55,51,50,53],
+  [58,56,53,50,53,59,62,65,62,59,56,53],
+  [53,57,60,63,60,57,53,50,53,55,59,62],
+  [55,58,62,65,62,58,52,55,58,57,55,52],
+  [53,57,60,63,62,57,55,58,62,60,58,52]
 ];
 function soloNotes(line, bar, beat, swing) {
-  const slot = (bar % 2 * 4 + beat) * 2;
-  const time = n => Math.floor(n / 2) + (n % 2) * swing;
-  return line.flatMap(([n, degree], i) => {
-    if (n < slot || n >= slot + 2) return [];
-    const gap = time(line[i+1]?.[0] ?? 16) - time(n);
-    return [{offset:time(n)-time(slot), degree, length:Math.min(1.22, gap*.91)}];
+  const current = bar % 2 * 4 + beat;
+  const time = slot => {
+    const n = Number(slot[0]);
+    if(slot[1]==="+") return n+1/3;
+    if(slot[1]!=="s") return n;
+    return n+(line.includes(n+"+") ? 2/3 : swing);
+  };
+  return line.flatMap((slot,i)=>{
+    if(Number(slot[0])!==current) return [];
+    const start=time(slot), gap=(line[i+1]?time(line[i+1]):8)-start;
+    const length=gap>1.2 && current!==3 ? .48 : gap*.94;
+    return [{offset:start-current, pitch:pitches[Math.floor(bar/2)][i], length}];
   });
 }
-const api={countBeats,soloLines,soloNotes,makePlan,detectCount,chord,chords};
+function bassSoloBeat(b,beat,line,swing,ending){
+  if(b.chorus===b.total && b.bar>=10){
+    if(b.bar===11 && ending==="root")
+      return beat===0 ? [{offset:0,pitch:53,length:3.25}] : [];
+    const walk=b.bar===10 ? [53,48,50,52] : [53,48,45,41];
+    return [{offset:0,pitch:walk[beat],length:.86}];
+  }
+  return soloNotes(line,b.bar,beat,swing);
+}
+const api={bassSoloBeat,countBeats,soloLines,soloNotes,makePlan,detectCount,chord,chords};
 if(typeof module!=="undefined")module.exports=api;
 if(!root.document)return;
 const $=id=>document.getElementById(id),rand=n=>Math.floor(Math.random()*n);
@@ -85,7 +107,7 @@ function kick(t,a=.065){osc(t,.14,100,a,drumBus,"sine",45);}
 function near(m,target){while(m-target>6)m-=12;while(target-m>6)m+=12;return Math.max(36,Math.min(64,m));}
 function read(){const p=+$("piano").value,b=$("bass").value==="random"?1+rand(Math.max(1,p-1)):+$("bass").value,trade=+$("trade").value,e=$("ending").value==="random"?(rand(2)?"root":"quarters"):$("ending").value;return {bars:makePlan(p,b,trade,e),ending:e,swing:+$("swing").value};}
 function show(bar,beat,count){const hidden=$("hide").checked;cells.forEach((x,i)=>{x.classList.toggle("on",!hidden&&bar&&i===bar.bar);x.querySelector("span").textContent=!hidden&&bar&&bar.resolve&&i===11?"F7":chords[i][0];});document.querySelectorAll(".beats span").forEach((x,i)=>x.classList.toggle("on",!hidden&&i===beat));if(!bar){status("COUNT IN",String(count));return;}status(hidden?"SESSION":labels[bar.role],hidden?"耳でフォームを追う":bar.chorus+"/"+bar.total+" chorus · "+(bar.bar+1)+"/12 bar · "+(beat+1)+" beat");$("stage").dataset.role=hidden?"session":bar.role==="drumTrade"?"drum":bar.role;}
-function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,line,soloPitch=53;const sec=60/bpm,{bars,ending,swing}=config;const end=bars.length*4;ui=[];status(countIn?"COUNT IN":"READY","演奏開始");
+function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,phraseStart=0;const sec=60/bpm,{bars,ending,swing}=config;const end=bars.length*4;ui=[];status(countIn?"COUNT IN":"READY","演奏開始");
  function tick(){
   while(n<=end&&next<ctx.currentTime+.13){
    const t=next;
@@ -105,15 +127,10 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,line,s
     else {ride(t);if(beat%2){hat(t);ride(t+sec*swing,.05);}if(beat===0)kick(t);if(beat===2&&rand(3)===0)snare(t,.07);}
     if(b.role==="head"||b.role==="piano"||b.role==="out"){let m=beat===0?near(c[1],prev):last?near(following[1]+(rand(2)?1:-1),prev):near(c[1]+c[2][1+rand(3)],prev);if(b.resolve)m=41;bassNote(t,m,sec*.8);prev=m;}
     if(b.role==="bass"){
-     if(b.resolve){if(ending==="root"){if(beat===0)bassNote(t,53,sec*3.25,.32);}else{bassNote(t,[53,48,45,41][beat],sec*.85,.32);}}
-     else{
-       if(b.bar%2===0 && beat===0)line=soloLines[rand(soloLines.length)];
-       for(const note of soloNotes(line,b.bar,beat,swing)){
-         soloPitch=near(c[1]+c[2][note.degree],soloPitch);
-         if(soloPitch<43)soloPitch+=12;
-         if(soloPitch>62)soloPitch-=12;
-         bassNote(t+sec*note.offset,soloPitch,sec*note.length,note.offset ? .26 : .32);
-       }
+     if(b.bar===0 && beat===0)phraseStart=rand(soloLines.length);
+     const line=soloLines[(phraseStart+Math.floor(b.bar/2))%soloLines.length];
+     for(const note of bassSoloBeat(b,beat,line,swing,ending)){
+       bassNote(t+sec*note.offset,note.pitch,sec*note.length,note.offset ? .27 : .32);
      }
     }
     ui.push({t,b,beat});
