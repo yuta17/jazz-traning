@@ -84,7 +84,29 @@ function headBeat(feel,beat,swing){
    return [{offset:0,length:swing*.87},{offset:swing,length:(1-swing)*.78}];
  return [{offset:0,length:.88}];
 }
-const api={beatCount,headFeel,headBeat,bassSoloBeat,countBeats,soloLines,soloNotes,makePlan,detectCount,chord,chords};
+// Two-bar walks. Each pair leads to the next chord from above or below.
+const walks=[
+ [[41,43,44,45,46,50,48,42],[41,45,48,47,46,44,43,40],[41,48,51,45,46,41,44,42]],
+ [[41,45,46,47,48,43,41,45],[41,43,45,49,48,46,45,44],[41,48,51,49,48,39,41,47]],
+ [[46,48,49,50,47,50,44,42],[46,41,44,46,47,44,41,40],[46,50,53,48,47,41,44,42]],
+ [[41,43,45,49,50,48,43,44],[41,45,48,51,50,45,47,44],[41,48,45,49,50,46,43,42]],
+ [[43,45,46,47,48,46,45,42],[43,46,50,49,48,43,45,40],[43,50,53,49,48,52,46,42]],
+ [[41,45,50,44,43,46,48,40],[41,48,50,42,43,50,48,42],[41,45,38,42,43,46,40,42]]
+];
+function themeWalk(bar,feel,beat,swing){
+ const pair=Math.floor(bar.bar/2);
+ const line=walks[pair][feel.walk];
+ const i=4*(bar.bar%2)+beat;
+ const pitch=line[i];
+ const main={pitch,offset:0,length:.91,amp:beat===0 ? .29 : .245};
+ if(i!==feel.skipAt)return [main];
+ const target=line[i+1] ?? chord((bar.bar+1)%12,0,bar.resolve)[1];
+ const grace=target+(pitch<target?-1:1);
+ main.length=swing*.83;
+ if(feel.ghost)return [main,{pitch,offset:swing,length:.095,amp:.085}];
+ return [main,{pitch:grace===pitch?target*2-pitch:grace,offset:swing,length:(1-swing)*.8,amp:.18}];
+}
+const api={themeWalk,beatCount,headFeel,headBeat,bassSoloBeat,countBeats,soloLines,soloNotes,makePlan,detectCount,chord,chords};
 if(typeof module!=="undefined")module.exports=api;
 if(!root.document)return;
 const band=root.SessionBand;
@@ -180,6 +202,14 @@ function playHead(t,sec,b,beat,swing,feel,c,following,prev,nextBar){
    if(rand(2))snare(t+sec/3,.052);
    snare(t+sec*2/3,.085);
  }
+ if(b.role==="head" || b.role==="out"){
+   for(const note of themeWalk(b,feel,beat,swing)){
+     const at=t+sec*note.offset+(down?0:jitter());
+     bassNote(at,note.pitch,sec*note.length*style.space,note.amp);
+     prev=note.pitch;
+   }
+   return prev;
+ }
  for(const note of headBeat(feel,beat,swing)){
    let pitch=c[1];
    const change=beat===2 && chord(b.bar,0)[1]!==c[1];
@@ -222,6 +252,7 @@ function listenToPiano(token){
  poll();
 }
 function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,phraseStart=0,feel,answer=[],variant=rand(4);const sec=60/bpm,{bars,ending,swing}=config;const end=bars.length*4;ui=[];status(countIn?"COUNT IN":"READY","演奏開始");
+ const firstWalks=[];
  function tick(){
   while(n<=end&&next<ctx.currentTime+.13){
    const t=next;
@@ -237,7 +268,16 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=41,phrase
     const index=Math.floor(n/4),b=bars[index],beat=n%4,c=chord(b.bar,beat,b.resolve),nbar=bars[index+1];
     const last=beat===3,following=last&&nbar?chord(nbar.bar,0,nbar.resolve):chord(b.bar,(beat+1)%4,b.resolve);
     if(beatCount(b)){
-      if(beat===0 && b.bar%2===0)feel=headFeel(b);
+      if(beat===0 && b.bar%2===0){
+        feel=headFeel(b);
+        if(b.role==="head" || b.role==="out"){
+          const pair=b.bar/2;
+          if(b.chorus===1)firstWalks[pair]=rand(3);
+          feel.walk=b.chorus===1 ? firstWalks[pair] : (firstWalks[pair]+1+rand(2))%3;
+          feel.skipAt=Math.random()<(b.chorus===1 ? .46 : .75) ? [1,3,5,6,7][rand(5)] : -1;
+          feel.ghost=rand(3)===0;
+        }
+      }
       prev=playHead(t,sec,b,beat,swing,feel,c,following,prev,nbar);
     }
     else if(b.role==="drumTrade"){
