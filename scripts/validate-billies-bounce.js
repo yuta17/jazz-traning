@@ -185,3 +185,43 @@ for(const song of [require("../billies-bounce/session.js"),jam]){
    assert.ok(bars.every(b=>b.role==="pianoTrade" || b.backing===undefined));
  }
 }
+
+const practice=require("../billies-bounce/practice.js");
+const band=require("../billies-bounce/band.js");
+for(let variant=0;variant<band.patterns;variant++){
+ for(const cue of ["continue","return",undefined]){
+   const hits=band.trade([],variant,.58,cue);
+   assert.ok(hits.every(h=>h.beat>=0 && h.beat+h.offset<16 && h.voice));
+   const last=Math.max(...hits.map(h=>h.beat+h.offset));
+   if(cue==="return")assert.ok(last<=14);
+   if(cue==="continue")assert.ok(last>15.5);
+ }
+}
+for(const base of [1,.5,60/220]){
+ const times=Array.from({length:16},(_,i)=>practice.seconds(base,i,true));
+ assert.ok(Math.abs(times.reduce((a,b)=>a+b)-base*16)<1e-9);
+ assert.ok(Math.min(...times)<base && Math.max(...times)<=base*1.0091);
+ assert.equal(practice.seconds(base,-3,true),base);
+}
+assert.equal(practice.comp(chord(7,2)),"D7　F♯・C");
+assert.equal(practice.comp(jam.chord(7,2)),"A7　C♯・G");
+assert.equal(practice.react({},2,{bar:1}).snareAt,2);
+assert.equal(practice.react({},8,{bar:1}).snareAt,-1);
+for(const song of [require("../billies-bounce/session.js"),jam]){
+ for(const mode of ["break","stop","mix"]){
+   const bars=song.makePlan(4,2,2,"root");
+   practice.arrange(bars,mode);
+   const spaces=bars.filter(b=>b.space);
+   assert.equal(spaces.length,8);
+   assert.ok(spaces.every(b=>b.role==="piano" && [4,5,8,9].includes(b.bar)));
+ }
+ for(const line of song.soloLines)for(let kind=0;kind<4;kind++){
+   const notes=Array.from({length:48},(_,i)=>practice.phrase(kind,song.soloNotes(line,Math.floor(i/4),i%4,.58))
+     .map(n=>({...n,start:i+n.offset}))).flat();
+   notes.forEach((n,i)=>{
+     assert.ok(n.pitch>=36 && n.pitch<=66);
+     assert.ok(n.start+n.length<=(notes[i+1]?.start??48)+1e-8);
+   });
+ }
+}
+console.log("Practice variations passed");

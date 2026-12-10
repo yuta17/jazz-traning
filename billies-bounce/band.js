@@ -52,9 +52,13 @@ function quote(attacks,start,sec,swing){
 }
 const calls=[
  [0,3,4,7,8,9,11,14],[1,2,3,5,6,10,11,13,15],
- [0,2,5,7,9,10,12,13],[0,1,3,6,7,8,11,12,15]
+ [0,2,5,7,9,10,12,13],[0,1,3,6,7,8,11,12,15],
+ [0,3,6,8,11,14],[1,3,4,6,9,11,12,14],[0,2,3,4,9,12,13,14],
+ [0,1,4,7,8,10,13],[2,3,5,8,9,11,13,15],[0,3,5,6,8,11,13,14],
+ [0,2,4,7,10,12,15],[1,4,6,7,9,12,14,15]
 ];
 function trade(heard,variant,swing,cue){
+ const pattern=variant%4;
  const phrase=heard.length>=3?heard:calls[variant];
  const events=[];
  function add(slot,voice,level){
@@ -64,12 +68,21 @@ function trade(heard,variant,swing,cue){
  // Preserve the two-bar quote, then either push forward or leave a breath.
  if(cue==="return"){
    const finish=[[16,19,20,23,24],[16,18,21,23,24],[17,19,22,24],[16,19,21,24]];
-   finish[variant].forEach((slot,i)=>add(slot,["snare","tom","floor"][i%3],.19-i*.02));
+   finish[pattern].forEach((slot,i)=>add(slot,["snare","tom","floor"][i%3],.19-i*.02));
+   // A descending tom cadence or a short unison tag can also signal the head.
+   if(variant>=8){
+     add(26,"floor",.16);add(28,"kick",.18);add(28,"ride",.20);
+     return events;
+   }
+   if(variant>=4){
+     add(25,"tom",.16);add(26,"floor",.15);add(26,"kick",.17);
+     return events;
+   }
    add(24,"ride",.21);
    add(24,"kick",.18);
    return events;
  }
- const answer=calls[(variant+1)%4];
+ const answer=variant>=8 ? phrase : calls[(variant+1)%calls.length];
  answer.filter(n=>n<12).forEach((n,i)=>add(16+n,["tom","snare","floor","kick"][(i+variant)%4],.2));
  // Two-beat endings with different amounts of space before the reply.
  const endings=[
@@ -79,18 +92,23 @@ function trade(heard,variant,swing,cue){
    ["snare","tom","floor","ride",null,null]
  ];
  if(cue==="continue"){
+   if(variant>=4){
+     const pickup=variant>=8?[28,29,31]:[29,30,31];
+     pickup.forEach((slot,i)=>add(slot,["floor","snare","kick"][i],.13+i*.05));
+     return events;
+   }
    for(let i=0;i<6;i++){
      const voice=["snare","tom","soft","snare","floor","kick"][(i+variant)%6];
      events.push({beat:14+Math.floor(i/3),offset:i%3/3,voice,level:.14+i*.02});
    }
    return events;
  }
- endings[variant].forEach((voice,i)=>{
+ endings[pattern].forEach((voice,i)=>{
    if(voice)events.push({beat:14+Math.floor(i/3),offset:i%3/3,voice,level:.13+i*.018});
  });
  return events;
 }
-const api={load,sound,quote,trade,buffers};
+const api={load,sound,quote,trade,buffers,patterns:calls.length};
 if(typeof module!=="undefined")module.exports=api;
 else root.SessionBand=api;
 })(globalThis);
