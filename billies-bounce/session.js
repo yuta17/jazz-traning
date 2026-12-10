@@ -42,6 +42,12 @@ function makePlan(piano,bass,trade,ending,random=Math.random){
    // Peak before the handoff, even if walking starts in the last chorus.
    b.energy=Math.max(0,Math.min(1,elapsed/(12*piano-walkingFrom-2)));
  }
+ // Draw once per piano turn, independently of the drummer's cue.
+ let backing;
+ for(const b of bars)if(b.role==="pianoTrade"){
+   if(b.bar%4===0)backing=["band","hat","silent"][Math.floor(random()*3)];
+   b.backing=backing;
+ }
  return bars;
 }
 function detectCount(times){
@@ -327,7 +333,7 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,
    else {
     const index=Math.floor(n/4),b=bars[index],beat=n%4,c=chord(b.bar,beat,b.resolve,b.role),nbar=bars[index+1];
     const last=beat===3,following=last&&nbar?chord(nbar.bar,0,nbar.resolve,nbar.role):chord(b.bar,(beat+1)%4,b.resolve,b.role);
-    if(beatCount(b)){
+    if(beatCount(b) || b.backing==="band"){
       if(beat===0 && b.bar%2===0){
         feel=headFeel(b);
         if(b.role==="head" || b.role==="out"){
@@ -355,7 +361,7 @@ function play(config,bpm,start,countIn){let next=start,n=-countIn,prev=rootNote,
           (hit.voice==="kick"?kick:hit.voice==="ride"?ride:snare)(at,hit.level*.65);
       }
     }
-    else if(b.role==="pianoTrade"){ride(t,.045);if(beat%2)hat(t,.05);}
+    else if(b.backing==="hat" && beat%2)hat(t,.075);
     else if(b.role==="bass"){
       // Give the bass room, then bring the ride back for the handoff.
       const returning=b.chorus===b.total && b.bar>=10;

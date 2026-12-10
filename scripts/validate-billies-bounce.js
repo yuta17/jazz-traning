@@ -175,3 +175,13 @@ for(let variant=0;variant<4;variant++){
  assert.equal(last("return"),12);
  assert.ok(last("continue")>15.5);
 }
+
+for(const song of [require("../billies-bounce/session.js"),jam]){
+ for(const mode of [2,"listen"]){
+   const rolls=mode==="listen"?[0,.5,.1,.5,.9]:[.5,.1,.5,.9];
+   const bars=song.makePlan(4,1,mode,"root",()=>rolls.shift());
+   const turns=bars.filter(b=>b.role==="pianoTrade");
+   assert.deepEqual(turns.map(b=>b.backing),["band","hat","silent"].flatMap(x=>Array(4).fill(x)));
+   assert.ok(bars.every(b=>b.role==="pianoTrade" || b.backing===undefined));
+ }
+}
