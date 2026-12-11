@@ -158,7 +158,44 @@ const $=id=>document.getElementById(id),rand=n=>Math.floor(Math.random()*n);
 const labels={head:"THEME IN",piano:"YOUR SOLO",bass:"BASS SOLO",pianoTrade:"YOUR 4 BARS",drumTrade:"DRUM 4 BARS",out:"THEME OUT"};
 let ctx,bassBus,drumBus,noise,stream,analyser,raf,timer,run=0,voices=new Set(),ui=[],active=false;
 const cells=chords.map((c,i)=>{const x=document.createElement("div");x.innerHTML="<small>"+(i+1)+"</small><span>"+chord(i,0,false,"head")[0]+"</span>";$("chart").append(x);return x;});
-function state(on){active=on;$("respond").disabled=on;$("flex").disabled=on;$("voice").disabled=on;$("manual").disabled=on;$("stop").disabled=!on;document.querySelectorAll(".controls input,.controls select").forEach(x=>x.disabled=on);}
+let screenLock=null;
+async function keepScreenOn(token,retry=true){
+ const label=$("screenStatus");
+ const unavailable="画面の自動ロックを防げません。画面が消えると演奏が止まります。";
+ try{
+   const lock=await navigator.wakeLock.request("screen");
+   if(!active || token!==run){
+     await lock.release();
+     return;
+   }
+   if(lock.released)throw Error();
+   screenLock=lock;
+   label.textContent="演奏中は画面の自動ロックを防いでいます";
+   label.hidden=false;
+   lock.addEventListener("release",()=>{
+     if(screenLock!==lock)return;
+     screenLock=null;
+     label.hidden=true;
+     if(!active || token!==run || document.hidden)return;
+     if(retry)keepScreenOn(token,false);
+     else {label.textContent=unavailable;label.hidden=false;}
+   },{once:true});
+ }catch{
+   if(active && token===run){
+     label.textContent=unavailable;
+     label.hidden=false;
+   }
+ }
+}
+function releaseScreen(){
+ const lock=screenLock;
+ screenLock=null;
+ $("screenStatus").hidden=true;
+ if(lock)lock.release().catch(()=>{});
+}
+function state(on){active=on;
+ if(!on)releaseScreen();
+ $("respond").disabled=on;$("flex").disabled=on;$("voice").disabled=on;$("manual").disabled=on;$("stop").disabled=!on;document.querySelectorAll(".controls input,.controls select").forEach(x=>x.disabled=on);}
 function status(title,detail){$("phase").textContent=title;$("detail").textContent=detail;}
 function micOff(){if(raf)cancelAnimationFrame(raf);raf=0;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;analyser=null;}
 function stop(message="停止しました"){$("compGuide").hidden=true;run++;micOff();clearInterval(timer);timer=null;voices.forEach(s=>{try{s.stop();}catch{}});voices.clear();ui=[];state(false);cells.forEach((x,i)=>{x.classList.remove("on");x.querySelector("span").textContent=chord(i,0,false,"head")[0];});document.querySelectorAll(".beats span").forEach(x=>x.classList.remove("on"));status(message,"もう一度開始できます。");}
@@ -429,6 +466,7 @@ function startCountIn(config,bpm){
 }
 async function begin(voice){if(active)return;let token=++run;state(true);try{const config=read();
  style=styles[$("style").value] || Object.values(styles)[rand(3)];let bpm=+$("bpm").value;if(!Number.isFinite(bpm)||bpm<60||bpm>220)throw Error("BPMは60〜220で設定してください。");status("準備中","伴奏を読み込んでいます");
+ keepScreenOn(token);
  await audio();
  await Promise.race([band.load(ctx),new Promise(resolve=>setTimeout(resolve,3500))]);
  if(token!==run)return;

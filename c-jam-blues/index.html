@@ -10,14 +10,14 @@
 <script defer src="../billies-bounce/band.js?v=5"></script>
 <script defer src="./tune.js?v=2"></script>
 <script defer src="../billies-bounce/practice.js?v=1"></script>
-<script defer src="../billies-bounce/session.js?v=22"></script>
+<script defer src="../billies-bounce/session.js?v=23"></script>
 </head>
 <body><main class="session">
 <nav><a href="../">← ホーム</a></nav>
 <h1>C Jam Blues</h1><p class="sub">C Jazz Blues · Bass &amp; Drums · セッション練習</p>
 <div class="controls">
 <label>テンポ（BPM）<input id="bpm" type="number" min="60" max="220" value="120"></label>
-<label>ピアノソロ（コーラス）<input id="piano" type="number" min="2" max="24" value="4"></label>
+<label>ピアノソロ（コーラス）<input id="piano" type="number" min="2" max="24" value="5"></label>
 <label>ベースソロ<select id="bass"><option value="random">ランダム（1〜3周・ピアノ未満）</option><option value="1">1コーラス</option><option value="2">2コーラス</option><option value="3">3コーラス</option></select></label>
 <label>4バース<select id="trade"><option value="listen">ドラムを聴いて判断</option><option value="2">2コーラス</option><option value="4">4コーラス</option><option value="6">6コーラス</option></select></label>
 <label>ベースソロの終わり方<select id="ending"><option value="random">ランダム</option><option value="root">Cに着地して伸ばす</option><option value="quarters">4分音符でCに着地</option></select></label>
@@ -35,6 +35,7 @@
 <label class="toggle"><input type="checkbox" id="respond"> マイク連動（ピアノソロの伴奏と4バース）</label>
 <p class="note">ヘッドホン推奨。4ビートでは打鍵が多いと伴奏を控え、音が少ないと合いの手を入れます。4バースではドラムがリズムを拾います。オンにすると終了まで端末内で打音を検出します。録音・送信はありません。</p>
 <div class="actions"><button id="voice">掛け声で開始</button><button id="manual">カウントインで開始</button><button id="stop" disabled>停止</button></div>
+<div id="screenStatus" class="note" role="status" hidden></div>
 <p class="note">掛け声：ワーン、ツー、ワン・ツー・スリー・フォー。最初の2声は各2拍分伸ばし、声の間を少し空けます。後半は1拍ずつ。静かな環境でマイクを許可してください。音声の大きさと間隔で検出し、録音・送信はしません。</p>
 <div class="levels"><label>ベース音量<input type="range" id="bassVol" min="0" max="100" value="80"></label><label>ドラム音量<input type="range" id="drumVol" min="0" max="100" value="55"></label><label>マイク感度<input type="range" id="sensitivity" min="1" max="100" value="50"></label></div>
 <label class="toggle"><input type="checkbox" id="hide"> 演奏中の小節・交代表示を隠す（耳で判断）</label>
