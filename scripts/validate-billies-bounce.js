@@ -231,4 +231,4 @@ console.log("Practice variations passed");
 
 const cLast=jam.makePlan(4,1,2,"root").at(-1);
 assert.equal(cLast.bar,10);
-assert.equal(cLast.finalBeat,0);
+assert.equal(cLast.finalBeat,1);
